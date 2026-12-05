@@ -202,3 +202,27 @@ otherwise `http://127.0.0.1:5173` is not listening yet.
 
 > `.vscode/settings.json` is deliberately git-ignored (it holds machine-specific paths).
 > `tasks.json`, `launch.json` and `extensions.json` are committed.
+
+### Why some Java files look orange
+
+The Explorer paints a file **orange with a number badge** when the Java language server
+reports warnings in it (red would mean errors). Those warnings are not git state —
+`git status` stays clean — and they are not compiler problems: `mvn -Xlint:all` reports
+zero warnings.
+
+They come from Eclipse null-type-safety analysis. `java.compile.nullAnalysis.mode`
+defaults to `automatic`, which switches the analysis on as soon as it sees one nullness
+annotation in the project — `security/JwtAuthFilter.java` uses Spring's `@NonNull`. Every
+file without nullness annotations then gets a warning of its own. This project uses plain
+Java nulls (no `@NonNullByDefault`, no `package-info.java`), so the analysis only adds
+noise. Keep it off in your local `.vscode/settings.json`:
+
+```json
+{
+  "java.compile.nullAnalysis.mode": "ignore",
+  "java.configuration.updateBuildConfiguration": "automatic"
+}
+```
+
+Reload the window (`Developer: Reload Window`) after changing it. To read the message
+for any remaining decoration, open the Problems panel with `Ctrl+Shift+M`.

@@ -28,7 +28,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Idempotent seeding.
@@ -239,10 +238,5 @@ public class DataSeeder implements ApplicationRunner {
             }
         }
         log.info("Demo SIMULATED price records are available. They are excluded from market estimates.");
-    }
-
-    @SuppressWarnings("unused")
-    private Optional<Account> account(String phone) {
-        return accountRepository.findByPhone(phone);
     }
 }
