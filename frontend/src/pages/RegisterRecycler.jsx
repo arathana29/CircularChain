@@ -45,7 +45,7 @@ export default function RegisterRecycler() {
     if (!form.authorizationNo.trim()) return setError(t('auth.authorizationNo') + ' ' + t('common.required'));
     if (!/^\d{4}$/.test(form.pin)) return setError(t('auth.pinRule'));
     if (location.latitude == null || location.longitude == null) {
-      return setError('Please set your business location (use the location button or enter coordinates).');
+      return setError(t('auth.locationRequired'));
     }
     if (selected.length === 0) return setError(t('auth.materialsAccepted') + ' ' + t('common.required'));
 

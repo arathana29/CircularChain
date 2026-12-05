@@ -96,7 +96,24 @@
     "step1": "Create a lot with a photo, weight and location.",
     "step2": "Check the market range and whether an offer is fair.",
     "step3": "Compare nearby recyclers by net earnings.",
-    "step4": "Hand over and get a verified ledger entry."
+    "step4": "Hand over and get a verified ledger entry.",
+    "trustVerified": "Verified recyclers only",
+    "trustPrices": "Rule-based prices",
+    "trustOffline": "Offline lot capture",
+    "previewIllustrative": "Illustrative",
+    "score": "Score",
+    "previewReliability": "Reliability · quantity fit",
+    "previewWeights": "0.25 · 0.20 weight",
+    "previewExampleNote": "Example values to show the comparison format. Real recommendations use your lot, authorised recyclers and live distances.",
+    "recyclerPoint1": "Register your business with its authorisation number.",
+    "recyclerPoint2": "An administrator verifies you before collectors can find you.",
+    "recyclerPoint3": "Publish a buying price per material and your minimum quantity.",
+    "recyclerPoint4": "Accept an assigned lot, then confirm the actual weight and final price.",
+    "safetyPoint1": "Hazardous materials are flagged on the material itself.",
+    "safetyPoint2": "Battery guidance can be read aloud in your language.",
+    "safetyPoint3": "Never burn cable or puncture a battery.",
+    "offlineCaptureTitle": "Offline capture",
+    "offlineCaptureText": "A collector can create a lot with no signal. The lot is stored on the phone in IndexedDB with a UUID generated on the device, then synchronised when the network returns. Market prices and recycler matching need connectivity because they depend on current data."
   },
   "about": {
     "title": "About CircularChain",
@@ -159,7 +176,11 @@
     "asidePoint1": "Check the market range before you agree.",
     "asidePoint2": "Compare recyclers by what you actually take home.",
     "asidePoint3": "Keep a record of every handover.",
-    "asidePoint4": "Languages: English and தமிழ்."
+    "asidePoint4": "Languages: English and தமிழ்.",
+    "showPin": "Show PIN",
+    "hidePin": "Hide PIN",
+    "locationRequired": "Please set your business location (use the location button or enter coordinates).",
+    "locationHint": "Optional — helps rank recyclers by distance and transport cost."
   },
   "collector": {
     "dashboardTitle": "Your dashboard",

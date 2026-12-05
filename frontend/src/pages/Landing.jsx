@@ -41,13 +41,13 @@ export default function Landing() {
           </div>
           <div className="row small muted" style={{ marginTop: 22, gap: 18 }}>
             <span className="row" style={{ gap: 6 }}>
-              <ShieldCheck size={15} /> Verified recyclers only
+              <ShieldCheck size={15} /> {t('landing.trustVerified')}
             </span>
             <span className="row" style={{ gap: 6 }}>
-              <TrendingUp size={15} /> Rule-based prices
+              <TrendingUp size={15} /> {t('landing.trustPrices')}
             </span>
             <span className="row" style={{ gap: 6 }}>
-              <CloudOff size={15} /> Offline lot capture
+              <CloudOff size={15} /> {t('landing.trustOffline')}
             </span>
           </div>
         </div>
@@ -57,7 +57,7 @@ export default function Landing() {
             <span className="eyebrow" style={{ color: '#A7C1B0' }}>
               {t('landing.previewTitle')}
             </span>
-            <span className="badge badge-terracotta">Illustrative</span>
+            <span className="badge badge-terracotta">{t('landing.previewIllustrative')}</span>
           </div>
 
           <div className="hero-card">
@@ -71,21 +71,20 @@ export default function Landing() {
           <div className="hero-card" style={{ marginTop: 12 }}>
             <div className="hero-rank">
               <span>Kovai Metal Recovery</span>
-              <span className="badge badge-green">Score 80.7</span>
+              <span className="badge badge-green">{t('landing.score')} 80.7</span>
             </div>
             <div className="hero-rank">
               <span>GreenLoop E-Recyclers</span>
-              <span className="badge badge-grey">Score 42.8</span>
+              <span className="badge badge-grey">{t('landing.score')} 42.8</span>
             </div>
             <div className="hero-rank">
-              <span>Reliability · quantity fit</span>
-              <span className="muted small">0.25 · 0.20 weight</span>
+              <span>{t('landing.previewReliability')}</span>
+              <span className="muted small">{t('landing.previewWeights')}</span>
             </div>
           </div>
 
           <p className="small" style={{ color: '#8FAA99', marginTop: 14 }}>
-            Example values to show the comparison format. Real recommendations use your lot,
-            authorised recyclers and live distances.
+            {t('landing.previewExampleNote')}
           </p>
         </div>
       </section>

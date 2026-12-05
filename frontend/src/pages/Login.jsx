@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Recycle, ShieldCheck, ArrowRight, KeyRound } from 'lucide-react';
+import { Recycle, ShieldCheck, ArrowRight, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Spinner } from '../components/ui.jsx';
 import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
@@ -15,6 +15,7 @@ export default function Login() {
   const location = useLocation();
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -112,18 +113,29 @@ export default function Login() {
 
             <div className="field">
               <label htmlFor="pin">{t('auth.pin')}</label>
-              <input
-                id="pin"
-                className="input"
-                type="password"
-                inputMode="numeric"
-                autoComplete="current-password"
-                placeholder={t('auth.pinPlaceholder')}
-                value={pin}
-                maxLength={4}
-                onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))}
-                style={{ letterSpacing: '0.4em' }}
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="pin"
+                  className="input"
+                  type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  autoComplete="current-password"
+                  placeholder={t('auth.pinPlaceholder')}
+                  value={pin}
+                  maxLength={4}
+                  onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))}
+                  style={{ letterSpacing: '0.4em', paddingRight: 44 }}
+                />
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setShowPin((v) => !v)}
+                  aria-label={showPin ? t('auth.hidePin') : t('auth.showPin')}
+                  style={{ position: 'absolute', right: 6, top: 6, width: 34, height: 34 }}
+                >
+                  {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               <span className="field-hint">{t('auth.pinHint')}</span>
             </div>
 

@@ -20,19 +20,19 @@ export default function HowItWorks() {
       icon: <Building2 size={20} />,
       title: t('auth.recycler'),
       points: [
-        'Register your business with its authorisation number.',
-        'An administrator verifies you before collectors can find you.',
-        'Publish a buying price per material and your minimum quantity.',
-        'Accept an assigned lot, then confirm the actual weight and final price.',
+        t('landing.recyclerPoint1'),
+        t('landing.recyclerPoint2'),
+        t('landing.recyclerPoint3'),
+        t('landing.recyclerPoint4'),
       ],
     },
     {
       icon: <BatteryCharging size={20} />,
       title: t('nav.safety'),
       points: [
-        'Hazardous materials are flagged on the material itself.',
-        'Battery guidance can be read aloud in your language.',
-        'Never burn cable or puncture a battery.',
+        t('landing.safetyPoint1'),
+        t('landing.safetyPoint2'),
+        t('landing.safetyPoint3'),
       ],
     },
   ];
@@ -69,12 +69,9 @@ export default function HowItWorks() {
         <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
           <WifiOff size={20} style={{ color: 'var(--green-700)', flex: '0 0 auto' }} />
           <div>
-            <h2 style={{ fontSize: '1rem' }}>Offline capture</h2>
+            <h2 style={{ fontSize: '1rem' }}>{t('landing.offlineCaptureTitle')}</h2>
             <p className="small" style={{ marginTop: 6 }}>
-              A collector can create a lot with no signal. The lot is stored in the phone's
-              IndexedDB with a UUID generated on the device, then synchronised when the network
-              returns. Market prices and recycler matching need connectivity because they depend on
-              current data.
+              {t('landing.offlineCaptureText')}
             </p>
           </div>
         </div>

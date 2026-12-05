@@ -154,7 +154,7 @@ export default function RegisterCollector() {
               <span className="label">{t('newLot.stepLocation')}</span>
               <LocationPicker value={location} onChange={setLocation} />
               <span className="field-hint">
-                {t('common.optional')} — helps rank recyclers by distance and transport cost.
+                {t('auth.locationHint')}
               </span>
             </div>
 
