@@ -353,7 +353,9 @@
     padding: 18px 16px 90px;
   }
 
-  body.collector .content {
+  body.collector .content,
+  body.recycler .content,
+  body.admin .content {
     padding-bottom: 96px;
   }
 }
@@ -406,9 +408,9 @@ body.collector .material-option {
 }
 
 @media (max-width: 640px) {
-  body.collector .mobile-nav {
+  .mobile-nav {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     position: fixed;
     bottom: 0;
     left: 0;

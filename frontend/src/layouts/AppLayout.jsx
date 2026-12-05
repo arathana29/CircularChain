@@ -54,12 +54,26 @@ const NAV = {
   ],
 };
 
-const MOBILE = [
+const MOBILE_COLLECTOR = [
   { to: '/collector', label: 'nav.overview', icon: LayoutDashboard, end: true },
   { to: '/collector/new-lot', label: 'nav.newLot', icon: PlusCircle },
   { to: '/collector/prices', label: 'nav.priceCheck', icon: TrendingUp },
   { to: '/collector/lots', label: 'nav.myLots', icon: Package },
   { to: '/collector/earnings', label: 'nav.earnings', icon: Wallet },
+];
+
+const MOBILE_RECYCLER = [
+  { to: '/recycler', label: 'nav.overview', icon: LayoutDashboard, end: true },
+  { to: '/recycler/lots', label: 'nav.incoming', icon: Truck },
+  { to: '/recycler/prices', label: 'nav.prices', icon: CircleDollarSign },
+];
+
+const MOBILE_ADMIN = [
+  { to: '/admin', label: 'nav.adminHome', icon: LayoutDashboard, end: true },
+  { to: '/admin/recyclers', label: 'nav.recyclers', icon: ShieldCheck },
+  { to: '/admin/materials', label: 'nav.materials', icon: Recycle },
+  { to: '/admin/prices', label: 'nav.prices', icon: BadgeIndianRupee },
+  { to: '/admin/transactions', label: 'nav.transactions', icon: Store },
 ];
 
 const TITLES = {
@@ -90,8 +104,11 @@ export default function AppLayout() {
   const { online, pending, syncing, runSync } = useSync();
 
   useEffect(() => {
-    document.body.classList.toggle('collector', user?.role === 'COLLECTOR');
-    return () => document.body.classList.remove('collector');
+    document.body.classList.remove('collector', 'recycler', 'admin');
+    if (user?.role === 'COLLECTOR') document.body.classList.add('collector');
+    if (user?.role === 'RECYCLER') document.body.classList.add('recycler');
+    if (user?.role === 'ADMIN') document.body.classList.add('admin');
+    return () => document.body.classList.remove('collector', 'recycler', 'admin');
   }, [user?.role]);
 
   useEffect(() => {
@@ -209,9 +226,14 @@ export default function AppLayout() {
           <Outlet />
         </main>
 
-        {user?.role === 'COLLECTOR' ? (
+        {user?.role === 'COLLECTOR' || user?.role === 'RECYCLER' || user?.role === 'ADMIN' ? (
           <nav className="mobile-nav" aria-label="Quick navigation">
-            {MOBILE.map((item) => (
+            {(user?.role === 'COLLECTOR'
+              ? MOBILE_COLLECTOR
+              : user?.role === 'RECYCLER'
+              ? MOBILE_RECYCLER
+              : MOBILE_ADMIN
+            ).map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? 'active' : '')}>
                 <item.icon size={19} />
                 {t(item.label)}
