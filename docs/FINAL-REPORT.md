@@ -63,7 +63,7 @@ Date: 5 December 2026 · Stack: Spring Boot 3.3.5 / Java 21 · PostgreSQL · Rea
 - User management, all lots, handovers, ledger entries and a flagged-transactions view.
 
 ### Frontend
-- 22 pages: public (landing, about, how it works, login, collector register, recycler register,
+- 25 unique page components / 27 route paths: public (landing, about, how it works, login, collector register, recycler register,
   404), collector (dashboard, new lot, price check, matches, my lots, lot details, earnings,
   safety), recycler (dashboard, incoming lots, confirm handover, prices/profile), admin
   (dashboard, recyclers, materials, prices, users, transactions).
