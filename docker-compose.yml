@@ -1,0 +1,65 @@
+# CircularChain — complete local/production-like stack.
+#
+#   cp .env.example .env      # then set a real JWT_SECRET
+#   docker compose up --build
+#
+#   App:      http://localhost:8081
+#   API:      http://localhost:8080/api/health
+#   Database: localhost:5433 (user circularchain)
+#
+# The browser talks to nginx on 8081, which proxies /api and /uploads to the
+# backend container, so no CORS configuration is needed in this setup.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: circularchain-db
+    environment:
+      POSTGRES_DB: circularchain
+      POSTGRES_USER: ${DB_USER:-circularchain}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-circularchain}
+    ports:
+      - "5433:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-circularchain} -d circularchain"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build: ./backend
+    container_name: circularchain-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/circularchain
+      DB_USER: ${DB_USER:-circularchain}
+      DB_PASSWORD: ${DB_PASSWORD:-circularchain}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-720}
+      STORAGE_DIR: /app/uploads
+      SEED_ENABLED: ${SEED_ENABLED:-true}
+      ADMIN_PHONE: ${ADMIN_PHONE:-9000000000}
+      ADMIN_PIN: ${ADMIN_PIN:-4321}
+      DEMO_PIN: ${DEMO_PIN:-1234}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: circularchain-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8081:80"
+    restart: unless-stopped
+
+volumes:
+  dbdata:
+  uploads:
