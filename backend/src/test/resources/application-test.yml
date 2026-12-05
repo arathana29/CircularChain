@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/circularchain_test}
+    username: ${TEST_DB_USER:circularchain}
+    password: ${TEST_DB_PASSWORD:circularchain}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+circularchain:
+  jwt:
+    secret: circularchain-test-secret-key-with-at-least-32-bytes
+    ttl-minutes: 60
+  seed:
+    enabled: false
+  storage:
+    directory: ./target/test-uploads
+  matching:
+    cost-per-km: 6.00
+    road-factor: 1.3
+    weight-net-return: 0.55
+    weight-reliability: 0.25
+    weight-quantity-fit: 0.20
+    max-distance-km: 150
+
+logging:
+  level:
+    root: WARN
+    com.circularchain: INFO

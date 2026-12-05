@@ -1,0 +1,43 @@
+package com.circularchain.repository;
+
+import com.circularchain.entity.Lot;
+import com.circularchain.entity.LotStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface LotRepository extends JpaRepository<Lot, Long> {
+
+    /**
+     * SELECT ... FOR UPDATE. Two recyclers confirming the same lot at the same
+     * time are serialised here: the second transaction waits until the first
+     * commits, then sees status COMPLETED and is rejected.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select l from Lot l where l.id = :id")
+    Optional<Lot> findByIdForUpdate(@Param("id") Long id);
+
+    List<Lot> findByCollectorIdOrderByCreatedAtDesc(Long collectorId);
+
+    Optional<Lot> findByCollectorIdAndClientUuid(Long collectorId, UUID clientUuid);
+
+    List<Lot> findBySelectedRecyclerIdAndStatusInOrderByCreatedAtDesc(
+            Long recyclerId, Collection<LotStatus> statuses);
+
+    List<Lot> findAllByOrderByCreatedAtDesc();
+
+    long countByStatus(LotStatus status);
+
+    long countByStatusIn(Collection<LotStatus> statuses);
+
+    @Query("select count(l) from Lot l where l.collector.id = :collectorId and l.status in :statuses")
+    long countByCollectorAndStatusIn(@Param("collectorId") Long collectorId,
+                                     @Param("statuses") Collection<LotStatus> statuses);
+}

@@ -1,0 +1,31 @@
+# Build output
+backend/target/
+frontend/dist/
+frontend/dev-dist/
+
+# Local tooling and database (never committed)
+.tools/
+.pgdata/
+.pginit.log
+uploads/
+*.log
+
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+*.env
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Temp
+tmp/
