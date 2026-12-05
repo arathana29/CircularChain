@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Debug: backend (Spring Boot)",
+      "request": "launch",
+      "mainClass": "com.circularchain.CircularChainApplication",
+      "projectName": "circularchain-backend",
+      "cwd": "${workspaceFolder}/backend",
+      "vmArgs": "-Duser.timezone=UTC",
+      "env": {
+        "DB_URL": "jdbc:postgresql://127.0.0.1:5433/circularchain",
+        "DB_USER": "circularchain",
+        "DB_PASSWORD": "circularchain"
+      },
+      "preLaunchTask": "Run: start database"
+    },
+    {
+      "type": "chrome",
+      "name": "Debug: frontend (Chrome)",
+      "request": "launch",
+      "url": "http://127.0.0.1:5173",
+      "webRoot": "${workspaceFolder}/frontend",
+      "preLaunchTask": "Run: frontend"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Debug: full stack",
+      "configurations": ["Debug: backend (Spring Boot)", "Debug: frontend (Chrome)"],
+      "preLaunchTask": "Run: start database"
+    }
+  ]
+}

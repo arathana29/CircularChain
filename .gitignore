@@ -22,8 +22,12 @@ node_modules/
 
 # IDE / OS
 .idea/
-.vscode/
 *.iml
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.vscode/settings.json
 .DS_Store
 Thumbs.db
 

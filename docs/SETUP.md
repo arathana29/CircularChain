@@ -146,3 +146,59 @@ SEED_ENABLED=false mvn spring-boot:run -Dspring-boot.run.profiles=prod
 
 Then create the first admin through the configured `ADMIN_PHONE`/`ADMIN_PIN` (seeder) or
 directly in the database with a BCrypt hash — public registration can never create an ADMIN.
+
+---
+
+## 9. Run from VS Code
+
+Open the **project root folder** in VS Code (`File → Open Folder → CircularChain`), not
+`backend` or `frontend`, so the `.vscode` folder and the relative paths are picked up.
+
+### Extensions (one time)
+
+VS Code offers them from `.vscode/extensions.json` → **Install All**:
+
+* *Extension Pack for Java* — language support, Maven project import, debugger
+* *Spring Boot Extension Pack* — beans, endpoints, `application.yml` support
+* *PostgreSQL* — browse tables (optional)
+
+### The easy way — tasks
+
+`Ctrl+Shift+B` (or **Terminal → Run Task…**) and pick one:
+
+| Task | What it does |
+| --- | --- |
+| `Run: everything` | backend **and** frontend in two terminals |
+| `Run: backend` | starts PostgreSQL if needed, then Spring Boot on `:8080` |
+| `Run: frontend` | `npm run dev` on `http://127.0.0.1:5173` |
+| `Run: start database` | PostgreSQL on `127.0.0.1:5433` only |
+| `Run: backend tests` | the 34 JUnit tests |
+| `Run: frontend build` | production build into `frontend/dist` |
+| `Run: stop database` | stops PostgreSQL |
+
+Then open <http://127.0.0.1:5173> and log in with a demo account.
+
+The tasks call the small scripts in `scripts\`, which set `JAVA_HOME` to the JDK and use the
+project-local Maven in `.tools\`, so **nothing needs to be on your PATH**. If your JDK is not
+at `C:\Program Files\Java\jdk-21.0.11`, edit `JDK_HOME` at the top of
+`scripts\run-backend.cmd` and `scripts\run-tests.cmd`.
+
+You can also start the same scripts by hand:
+
+```
+scripts\start-db.cmd
+scripts\run-backend.cmd
+scripts\run-tests.cmd
+```
+
+### Breakpoints — F5
+
+**Run and Debug** offers `Debug: backend (Spring Boot)` (F5 with breakpoints in Java), and
+`Debug: full stack` (backend + Chrome attached to the running Vite server). The backend
+config starts PostgreSQL first through the `preLaunchTask`.
+
+Start the **frontend** task once (`Run: frontend`) before using the Chrome debugger —
+otherwise `http://127.0.0.1:5173` is not listening yet.
+
+> `.vscode/settings.json` is deliberately git-ignored (it holds machine-specific paths).
+> `tasks.json`, `launch.json` and `extensions.json` are committed.

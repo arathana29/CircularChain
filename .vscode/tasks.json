@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run: start database",
+      "detail": "PostgreSQL on 127.0.0.1:5433 (does nothing if already running)",
+      "type": "shell",
+      "command": "${workspaceFolder}\\scripts\\start-db.cmd",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Run: backend",
+      "detail": "Starts the database, then Spring Boot on http://127.0.0.1:8080",
+      "type": "shell",
+      "command": "${workspaceFolder}\\scripts\\run-backend.cmd",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Run: frontend",
+      "detail": "Vite dev server on http://127.0.0.1:5173 (proxies /api to :8080)",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}\\frontend" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Run: everything",
+      "detail": "Backend + frontend in two terminals",
+      "dependsOn": ["Run: backend", "Run: frontend"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run: backend tests",
+      "detail": "34 JUnit tests against circularchain_test",
+      "type": "shell",
+      "command": "${workspaceFolder}\\scripts\\run-tests.cmd",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Run: frontend build",
+      "detail": "Production build into frontend/dist",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}\\frontend" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Run: stop database",
+      "detail": "Stops PostgreSQL on port 5433",
+      "type": "shell",
+      "command": "${workspaceFolder}\\scripts\\stop-db.cmd",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    }
+  ]
+}
