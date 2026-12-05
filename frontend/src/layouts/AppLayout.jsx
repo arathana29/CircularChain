@@ -25,6 +25,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import PageTransition from '../motion/PageTransition.jsx';
 import { useSync } from '../hooks/useSync.js';
 import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
 import { initials } from '../utils/format.js';
@@ -223,7 +224,9 @@ export default function AppLayout() {
         ) : null}
 
         <main className="content">
-          <Outlet />
+          <PageTransition key={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </main>
 
         {user?.role === 'COLLECTOR' || user?.role === 'RECYCLER' || user?.role === 'ADMIN' ? (

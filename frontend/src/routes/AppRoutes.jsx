@@ -1,37 +1,38 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import PublicLayout from '../layouts/PublicLayout.jsx';
 import AppLayout from '../layouts/AppLayout.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 
-import Landing from '../pages/Landing.jsx';
-import About from '../pages/About.jsx';
-import HowItWorks from '../pages/HowItWorks.jsx';
-import Login from '../pages/Login.jsx';
-import RegisterCollector from '../pages/RegisterCollector.jsx';
-import RegisterRecycler from '../pages/RegisterRecycler.jsx';
-import NotFound from '../pages/NotFound.jsx';
+const Landing = lazy(() => import('../pages/Landing.jsx'));
+const About = lazy(() => import('../pages/About.jsx'));
+const HowItWorks = lazy(() => import('../pages/HowItWorks.jsx'));
+const Login = lazy(() => import('../pages/Login.jsx'));
+const RegisterCollector = lazy(() => import('../pages/RegisterCollector.jsx'));
+const RegisterRecycler = lazy(() => import('../pages/RegisterRecycler.jsx'));
+const NotFound = lazy(() => import('../pages/NotFound.jsx'));
 
-import CollectorDashboard from '../pages/collector/Dashboard.jsx';
-import NewLot from '../pages/collector/NewLot.jsx';
-import PriceCheck from '../pages/collector/PriceCheck.jsx';
-import Matches from '../pages/collector/Matches.jsx';
-import MyLots from '../pages/collector/MyLots.jsx';
-import LotDetails from '../pages/collector/LotDetails.jsx';
-import Earnings from '../pages/collector/Earnings.jsx';
-import Safety from '../pages/collector/Safety.jsx';
+const CollectorDashboard = lazy(() => import('../pages/collector/Dashboard.jsx'));
+const NewLot = lazy(() => import('../pages/collector/NewLot.jsx'));
+const PriceCheck = lazy(() => import('../pages/collector/PriceCheck.jsx'));
+const Matches = lazy(() => import('../pages/collector/Matches.jsx'));
+const MyLots = lazy(() => import('../pages/collector/MyLots.jsx'));
+const LotDetails = lazy(() => import('../pages/collector/LotDetails.jsx'));
+const Earnings = lazy(() => import('../pages/collector/Earnings.jsx'));
+const Safety = lazy(() => import('../pages/collector/Safety.jsx'));
 
-import RecyclerDashboard from '../pages/recycler/Dashboard.jsx';
-import IncomingLots from '../pages/recycler/IncomingLots.jsx';
-import ConfirmHandover from '../pages/recycler/ConfirmHandover.jsx';
-import RecyclerPrices from '../pages/recycler/Prices.jsx';
+const RecyclerDashboard = lazy(() => import('../pages/recycler/Dashboard.jsx'));
+const IncomingLots = lazy(() => import('../pages/recycler/IncomingLots.jsx'));
+const ConfirmHandover = lazy(() => import('../pages/recycler/ConfirmHandover.jsx'));
+const RecyclerPrices = lazy(() => import('../pages/recycler/Prices.jsx'));
 
-import AdminDashboard from '../pages/admin/Dashboard.jsx';
-import AdminRecyclers from '../pages/admin/Recyclers.jsx';
-import AdminMaterials from '../pages/admin/Materials.jsx';
-import AdminPrices from '../pages/admin/Prices.jsx';
-import AdminUsers from '../pages/admin/Users.jsx';
-import AdminTransactions from '../pages/admin/Transactions.jsx';
+const AdminDashboard = lazy(() => import('../pages/admin/Dashboard.jsx'));
+const AdminRecyclers = lazy(() => import('../pages/admin/Recyclers.jsx'));
+const AdminMaterials = lazy(() => import('../pages/admin/Materials.jsx'));
+const AdminPrices = lazy(() => import('../pages/admin/Prices.jsx'));
+const AdminUsers = lazy(() => import('../pages/admin/Users.jsx'));
+const AdminTransactions = lazy(() => import('../pages/admin/Transactions.jsx'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -45,6 +46,7 @@ export default function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      <Suspense fallback={<div className="page-loading">Loading…</div>}>
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
@@ -108,6 +110,7 @@ export default function AppRoutes() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import PageTransition from '../motion/PageTransition.jsx';
 import { useTranslation } from 'react-i18next';
 import { Recycle } from 'lucide-react';
 import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
@@ -50,7 +51,9 @@ export default function PublicLayout() {
       </header>
 
       <div className="public-body">
-        <Outlet />
+        <PageTransition key={useLocation().pathname}>
+          <Outlet />
+        </PageTransition>
       </div>
 
       <footer className="public-foot">
