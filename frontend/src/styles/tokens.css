@@ -1,0 +1,116 @@
+/* ============================================================
+   CircularChain design tokens
+   Sustainability palette, calm surfaces, generous spacing.
+   ============================================================ */
+
+:root {
+  /* ---------- Primary green (forest) ---------- */
+  --green-950: #14261B;
+  --green-900: #1E3A2B;
+  --green-800: #264734;
+  --green-700: #2F5A40;
+  --green-600: #3F7655;
+  --green-500: #5C9373;
+  --green-400: #7FB093;
+  --green-300: #A6C9B4;
+  --green-200: #C6DACB;
+  --green-100: #E3EDE5;
+  --green-50: #EFF4EF;
+
+  /* ---------- Secondary green (lighter accent green) ---------- */
+  --secondary-900: #1F4530;
+  --secondary-800: #2A5B40;
+  --secondary-700: #356F4F;
+  --secondary-600: #3F7655;
+  --secondary-500: #5C9373;
+  --secondary-400: #7FB093;
+  --secondary-300: #A6C9B4;
+  --secondary-200: #C6DACB;
+  --secondary-100: #E3EDE5;
+  --secondary-50: #EFF4EF;
+
+  /* ---------- Brand ---------- */
+  --forest: #14261B;
+  --primary: #1E3A2B;
+  --secondary: #3F7655;
+  --accent: #C87955;
+  --accent-dark: #A85F3E;
+  --accent-soft: #F7EAE2;
+
+  /* ---------- Surfaces & borders ---------- */
+  --bg: #FAF8F5;
+  --surface: #FFFFFF;
+  --surface-2: #F6F3EE;
+  --border: #E7E2D9;
+  --border-strong: #D5CFC2;
+
+  /* ---------- Text ---------- */
+  --text: #26332B;
+  --text-soft: #45524A;
+  --muted: #65706A; /* darkened from #748078 for WCAG AA normal text (was 4.12:1, now 5.15:1) */
+
+  /* ---------- Status ---------- */
+  --success: #2F6B45;
+  --success-soft: #E6F0EA;
+  --danger: #B4453A;
+  --danger-soft: #FBEAE7;
+  --warn: #A9741F;
+  --warn-soft: #FBF2DF;
+  --info: #3A6B8A;
+  --info-soft: #E9F1F6;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius: 13px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-pill: 999px;
+
+  /* ---------- Border width ---------- */
+  --border-1: 1px;
+  --border-2: 2px;
+
+  /* ---------- Shadows (3 levels + xs) ---------- */
+  --shadow-xs: 0 1px 2px rgba(30, 58, 43, 0.05);
+  --shadow-sm: 0 2px 8px rgba(30, 58, 43, 0.05);
+  --shadow-md: 0 10px 30px -18px rgba(30, 58, 43, 0.35), 0 2px 6px rgba(30, 58, 43, 0.04);
+  --shadow-lg: 0 30px 60px -30px rgba(30, 58, 43, 0.4);
+  /* legacy alias */
+  --shadow: var(--shadow-md);
+
+  /* ---------- Spacing scale (4px base) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Motion ---------- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1.2);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ---------- Focus ---------- */
+  --focus-ring: 0 0 0 4px rgba(63, 118, 85, 0.18);
+  --focus-ring-color: rgba(63, 118, 85, 0.35);
+
+  /* ---------- Layout ---------- */
+  --sidebar-w: 256px;
+
+  /* ---------- Typography ---------- */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Tamil", "Latha", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+    "Noto Serif", "Noto Serif Tamil", serif;
+}
