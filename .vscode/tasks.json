@@ -6,6 +6,7 @@
       "detail": "PostgreSQL on 127.0.0.1:5433 (does nothing if already running)",
       "type": "shell",
       "command": "${workspaceFolder}\\scripts\\start-db.cmd",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
@@ -14,6 +15,7 @@
       "detail": "Starts the database, then Spring Boot on http://127.0.0.1:8080",
       "type": "shell",
       "command": "${workspaceFolder}\\scripts\\run-backend.cmd",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
@@ -31,13 +33,15 @@
       "detail": "Backend + frontend in two terminals",
       "dependsOn": ["Run: backend", "Run: frontend"],
       "dependsOrder": "parallel",
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
     },
     {
       "label": "Run: backend tests",
       "detail": "34 JUnit tests against circularchain_test",
       "type": "shell",
       "command": "${workspaceFolder}\\scripts\\run-tests.cmd",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
@@ -55,6 +59,7 @@
       "detail": "Stops PostgreSQL on port 5433",
       "type": "shell",
       "command": "${workspaceFolder}\\scripts\\stop-db.cmd",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     }
