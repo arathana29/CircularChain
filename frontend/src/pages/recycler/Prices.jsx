@@ -81,7 +81,7 @@ export default function RecyclerPrices() {
         </div>
       ) : null}
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(280px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <Card>
           <div className="card-title" style={{ marginBottom: 12 }}>
             {t('nav.materials')}

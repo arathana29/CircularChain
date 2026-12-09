@@ -97,7 +97,7 @@ export default function ConfirmHandover() {
         actions={<StatusBadge status={lot.status} />}
       />
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.3fr) minmax(280px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <Card>
           <div className="row" style={{ gap: 14, marginBottom: 16 }}>
             <span className="list-thumb" style={{ width: 54, height: 54 }}>

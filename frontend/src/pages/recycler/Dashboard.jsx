@@ -67,7 +67,7 @@ export default function RecyclerDashboard() {
         </div>
       )}
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) minmax(260px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <Card>
           <div className="card-head">
             <div>

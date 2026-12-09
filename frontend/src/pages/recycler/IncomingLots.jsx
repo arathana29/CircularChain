@@ -109,17 +109,8 @@ export default function IncomingLots() {
             const photo = photoUrl(lot.items?.[0]?.photoPath);
             return (
               <Card key={lot.lotId}>
-                <div className="grid" style={{ gridTemplateColumns: '132px minmax(0, 1.5fr) minmax(0, 1fr)', gap: 18 }}>
-                  <div
-                    style={{
-                      borderRadius: 12,
-                      overflow: 'hidden',
-                      background: 'var(--surface-2)',
-                      aspectRatio: '1 / 1',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
+                <div className="lot-row">
+                  <div className="photo-frame">
                     {photo ? (
                       <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
