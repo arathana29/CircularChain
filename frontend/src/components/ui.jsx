@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { AlertTriangle, Inbox, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -102,6 +103,22 @@ export function ErrorState({ message, onRetry, retryLabel }) {
 
 export function Modal({ open, onClose, title, children, wide = false }) {
   const { t } = useTranslation();
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.activeElement;
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    document.addEventListener('keydown', onKey);
+    ref.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (previous && typeof previous.focus === 'function') previous.focus();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div
@@ -113,7 +130,7 @@ export function Modal({ open, onClose, title, children, wide = false }) {
         if (event.target === event.currentTarget) onClose?.();
       }}
     >
-      <div className={`modal ${wide ? 'wide' : ''}`}>
+      <div className={`modal ${wide ? 'wide' : ''}`} ref={ref} tabIndex={-1}>
         <div className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
