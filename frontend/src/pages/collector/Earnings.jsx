@@ -60,7 +60,7 @@ export default function Earnings() {
         <Stat label={t('earnings.average')} value={formatMoney(data?.averagePerTransaction)} icon={<Wallet size={15} />} />
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) minmax(260px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <Card>
           <div className="card-head">
             <div>
@@ -123,8 +123,8 @@ export default function Earnings() {
                 <ResponsiveContainer>
                   <BarChart data={chartData} margin={{ top: 6, right: 4, left: -20, bottom: 0 }}>
                     <CartesianGrid stroke="#EDE9E1" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#748078' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: '#748078' }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#65706A' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: '#65706A' }} axisLine={false} tickLine={false} />
                     <Tooltip
                       formatter={(value) => [formatMoney(value), t('common.amount')]}
                       labelFormatter={(label, payload) => payload?.[0]?.payload?.date || label}

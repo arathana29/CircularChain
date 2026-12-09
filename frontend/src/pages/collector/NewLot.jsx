@@ -122,7 +122,7 @@ export default function NewLot() {
       ) : null}
 
       <form onSubmit={submit} noValidate>
-        <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) minmax(280px, 1fr)', alignItems: 'start' }}>
+        <div className="split">
           <div className="stack">
             <Card>
               <div className="card-title" style={{ marginBottom: 12 }}>
@@ -256,9 +256,7 @@ export default function NewLot() {
               </div>
               <hr className="divider" />
               <div className="small muted">
-                {online
-                  ? 'The lot is saved on the server and you go straight to recycler matches.'
-                  : 'Saved on this phone. Open My lots when you are online to synchronise.'}
+                {online ? t('newLot.serverSaved') : t('newLot.phoneSaved')}
               </div>
             </div>
 

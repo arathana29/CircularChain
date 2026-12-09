@@ -1,4 +1,5 @@
 import { AlertTriangle, Inbox, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export function Card({ children, className = '', ...rest }) {
   return (
@@ -61,11 +62,12 @@ export function Spinner({ light = false }) {
   return <span className={`spinner ${light ? 'light' : ''}`} aria-hidden="true" />;
 }
 
-export function LoadingBlock({ label = 'Loading…' }) {
+export function LoadingBlock({ label }) {
+  const { t } = useTranslation();
   return (
-    <div className="loading-block">
+    <div className="loading-block" role="status" aria-live="polite">
       <Spinner />
-      <span>{label}</span>
+      <span>{label || t('common.loading')}</span>
     </div>
   );
 }
@@ -81,7 +83,8 @@ export function EmptyState({ icon, title, text, action }) {
   );
 }
 
-export function ErrorState({ message, onRetry, retryLabel = 'Try again' }) {
+export function ErrorState({ message, onRetry, retryLabel }) {
+  const { t } = useTranslation();
   return (
     <div className="form-alert error" role="alert">
       <AlertTriangle size={17} />
@@ -89,7 +92,7 @@ export function ErrorState({ message, onRetry, retryLabel = 'Try again' }) {
         <div>{message}</div>
         {onRetry ? (
           <button type="button" className="btn btn-sm btn-secondary" style={{ marginTop: 8 }} onClick={onRetry}>
-            {retryLabel}
+            {retryLabel || t('common.retry')}
           </button>
         ) : null}
       </div>
@@ -98,6 +101,7 @@ export function ErrorState({ message, onRetry, retryLabel = 'Try again' }) {
 }
 
 export function Modal({ open, onClose, title, children, wide = false }) {
+  const { t } = useTranslation();
   if (!open) return null;
   return (
     <div
@@ -112,7 +116,7 @@ export function Modal({ open, onClose, title, children, wide = false }) {
       <div className={`modal ${wide ? 'wide' : ''}`}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
             <X size={18} />
           </button>
         </div>
@@ -122,13 +126,14 @@ export function Modal({ open, onClose, title, children, wide = false }) {
   );
 }
 
-export function ConfirmDialog({ open, title, text, confirmLabel, cancelLabel = 'Cancel', onConfirm, onCancel, busy, danger }) {
+export function ConfirmDialog({ open, title, text, confirmLabel, cancelLabel, onConfirm, onCancel, busy, danger }) {
+  const { t } = useTranslation();
   return (
     <Modal open={open} onClose={onCancel} title={title}>
       <p className="muted">{text}</p>
       <div className="modal-actions">
         <button type="button" className="btn btn-secondary" onClick={onCancel}>
-          {cancelLabel}
+          {cancelLabel || t('common.cancel')}
         </button>
         <button
           type="button"

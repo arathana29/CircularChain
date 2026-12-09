@@ -173,7 +173,7 @@ function LotMatches({ lotId, pending, setPending, busy, setBusy, navigate, push,
         <div className="stack">
           {data.matches.map((match, index) => (
             <Card key={match.recyclerId} className={index === 0 ? 'best' : ''}>
-              <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) auto', alignItems: 'center', gap: 18 }}>
+              <div className="match-grid">
                 <div>
                   <div className="row" style={{ gap: 8 }}>
                     {index === 0 ? (
@@ -237,7 +237,7 @@ function LotMatches({ lotId, pending, setPending, busy, setBusy, navigate, push,
                   </div>
                 </div>
 
-                <div style={{ minWidth: 160 }}>
+                <div className="match-action" style={{ minWidth: 160 }}>
                   <button
                     type="button"
                     className="btn btn-primary btn-block"
@@ -265,8 +265,7 @@ function LotMatches({ lotId, pending, setPending, busy, setBusy, navigate, push,
                   {t('matches.criteriaText', { cost: data?.criteria?.costPerKm ?? '6' })}
                 </p>
                 <p className="tiny muted" style={{ marginTop: 4 }}>
-                  Distances are straight-line estimates multiplied by a road factor of{' '}
-                  {data?.criteria?.roadFactor ?? '1.3'}. They are not exact road distances.
+                  {t('matches.distanceNote', { factor: data?.criteria?.roadFactor ?? '1.3' })}
                 </p>
               </div>
             </div>

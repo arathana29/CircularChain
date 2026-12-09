@@ -1228,3 +1228,108 @@ table.data tbody tr:hover {
 .toast {
   animation: toast-in var(--duration-base) var(--ease-decelerate);
 }
+
+/* ------------------------------------------------------------
+   Phase 6 — responsive page layouts
+   Two/three-column page grids that stack cleanly on phones.
+   ------------------------------------------------------------ */
+.split {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  align-items: start;
+}
+
+.split.reverse {
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr);
+}
+
+/* Match result card: identity | numbers | action */
+.match-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Recycler incoming lot: photo | body | actions */
+.lot-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+/* Lot detail: photo | details */
+.photo-split {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 18px;
+}
+
+.photo-frame {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-2);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+
+.table-scroll-hint {
+  display: none;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+@media (max-width: 900px) {
+  .split,
+  .split.reverse,
+  .match-grid,
+  .lot-row {
+    grid-template-columns: 1fr;
+  }
+
+  .lot-row .photo-frame,
+  .lot-row > div:first-child {
+    max-width: 180px;
+  }
+
+  .match-grid > * {
+    min-width: 0;
+  }
+
+  .match-grid .match-action {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .photo-split {
+    grid-template-columns: 1fr;
+  }
+
+  .photo-split .photo-frame {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 720px) {
+  .table-scroll-hint {
+    display: block;
+  }
+
+  table.data {
+    min-width: 560px;
+  }
+
+  /* Keep primary actions reachable on phones. */
+  .page-head {
+    flex-wrap: wrap;
+  }
+
+  .page-head .row {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}

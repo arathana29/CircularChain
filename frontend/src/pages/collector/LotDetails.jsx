@@ -171,20 +171,11 @@ function RemoteLot({ id }) {
         }
       />
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(280px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <div className="stack">
           <Card>
-            <div className="grid" style={{ gridTemplateColumns: '180px 1fr', gap: 18 }}>
-              <div
-                style={{
-                  borderRadius: 14,
-                  overflow: 'hidden',
-                  background: 'var(--surface-2)',
-                  aspectRatio: '1 / 1',
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
+            <div className="photo-split">
+              <div className="photo-frame">
                 {photo ? (
                   <img src={photo} alt={t('lots.photo')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
@@ -331,7 +322,7 @@ function RemoteLot({ id }) {
                 </a>
                 {lot.status === 'MATCHED' ? (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmOpen(true)}>
-                    {t('matches.select')} — change
+                    {t('matches.select')} — {t('matches.change')}
                   </button>
                 ) : null}
               </div>

@@ -98,9 +98,9 @@ export default function Safety() {
     <>
       <PageHead title={t('safety.title')} subtitle={t('safety.subtitle')} />
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(280px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <Card>
-          <div className="row" style={{ gap: 12, marginBottom: 12 }}>
+          <div className="row" style={{ gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
             <span className="tile-icon" style={{ background: 'var(--accent-soft)', color: 'var(--accent-dark)', width: 46, height: 46 }}>
               <BatteryCharging size={22} />
             </span>

@@ -243,7 +243,9 @@
     "selectMaterialError": "Please choose a material.",
     "weightError": "Enter a weight greater than zero.",
     "hazardWarning": "This material needs care. Read the safety note before you handle it.",
-    "viewSafety": "Read safety note"
+    "viewSafety": "Read safety note",
+    "serverSaved": "The lot is saved on the server and you go straight to recycler matches.",
+    "phoneSaved": "Saved on this phone. Open My lots when you are online to synchronise."
   },
   "price": {
     "title": "Price check",
@@ -287,7 +289,10 @@
     "locationAll": "Using prices from all recorded locations",
     "disclaimerTitle": "How this is calculated",
     "disclaimerText": "The range is the 25th to 75th percentile of sourced prices in the last 30 days. If there are fewer than 5 records, the window widens to 90 days. The trend compares the older half of the sample with the newer half; differences below 2% count as stable.",
-    "pickMaterial": "Choose a material to begin."
+    "pickMaterial": "Choose a material to begin.",
+    "offerLabel": "Offer",
+    "records": "{count} records",
+    "warningBelow": "A warning appears below {value}% deviation."
   },
   "matches": {
     "title": "Recycler matches",
@@ -318,7 +323,9 @@
     "confirmTitle": "Send this lot to the recycler?",
     "confirmText": "{{name}} will see your lot and can accept or reject it. You can change the recycler until they accept.",
     "confirmYes": "Yes, choose {{name}}",
-    "chooseError": "This recycler could not be selected. Please refresh and try again."
+    "chooseError": "This recycler could not be selected. Please refresh and try again.",
+    "change": "Change",
+    "distanceNote": "Distances are straight-line estimates multiplied by a road factor of {factor}. They are not exact road distances."
   },
   "lots": {
     "title": "My lots",
@@ -508,7 +515,9 @@
     "flaggedSub": "Automatic flags for human review — not accusations.",
     "flaggedEmpty": "No transactions need review.",
     "noTransactions": "No confirmed handovers yet.",
-    "verifyHint": "Approving a recycler makes them eligible for recommendations."
+    "verifyHint": "Approving a recycler makes them eligible for recommendations.",
+    "priceSourceHint": "e.g. Local scrap dealer price sheet",
+    "codeHint": "CAPITAL_LETTERS"
   },
   "errors": {
     "network": "Could not reach the server. Check your connection and try again.",

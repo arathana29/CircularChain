@@ -96,7 +96,7 @@ export default function PriceCheck() {
     <>
       <PageHead title={t('price.title')} subtitle={t('price.subtitle')} />
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(270px, 1fr)', alignItems: 'start' }}>
+      <div className="split">
         <div className="stack">
           <Card>
             <div className="grid grid-2" style={{ gap: 12, marginBottom: 14 }}>
@@ -237,7 +237,7 @@ export default function PriceCheck() {
                       <div className="card flat tight" style={{ background: 'var(--accent-soft)', borderColor: '#EFD6C8' }}>
                         <div className="row-between" style={{ marginBottom: 8 }}>
                           <Badge tone="terracotta">{t('price.demoTitle')}</Badge>
-                          <span className="tiny muted">{stats.simulatedRecordCount} records</span>
+                          <span className="tiny muted">{t('price.records', { count: stats.simulatedRecordCount })}</span>
                         </div>
                         <p className="small" style={{ color: '#7A4A31' }}>
                           {t('price.demoNote')}
@@ -330,7 +330,7 @@ export default function PriceCheck() {
                 <strong className="nums">{formatMoney(stats.midpoint)}</strong>
               </div>
               <div className="row-between">
-                <span className="muted small">Offer</span>
+                <span className="muted small">{t('price.offerLabel')}</span>
                 <strong className="nums">{formatMoney(stats.offer)}</strong>
               </div>
               <div className={`form-alert ${stats.offerBelowMarket ? 'error' : 'success'}`}>
@@ -341,7 +341,7 @@ export default function PriceCheck() {
                 </span>
               </div>
               <span className="tiny muted">
-                A warning appears below {formatNumber(stats.lowOfferThresholdPercent, 1)}% deviation.
+                {t('price.warningBelow', { value: formatNumber(stats.lowOfferThresholdPercent, 1) })}
               </span>
             </div>
           ) : (
