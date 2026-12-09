@@ -22,7 +22,14 @@
 - `src/motion/*` (PageTransition, Reveal, Stagger, CountUp, AnimatedBar).
 - React.lazy per route; main chunk 531.67 kB (from 995.50 kB).
 
-### Phase 5 — Tests + docs (this commit)
+### Phase 6 — Visual refinement & QA (432da7a … 7a85542)
+- Responsive `.split` / `.match-grid` / `.lot-row` / `.photo-split` classes.
+- All 18 authenticated pages refined; public pages reviewed.
+- i18n cleanup; mobile table scroll hints; modal Escape + focus.
+- Vitest 3 files / 4 tests; build passes.
+- Docs: PHASE_6_PLAN.md, PHASE_6_REPORT.md.
+
+### Phase 5 — Tests + docs
 - Vitest + RTL setup; i18n parity test; LanguageSwitcher smoke test.
 - Playwright smoke spec.
 - `TAMIL_REVIEW.md`, `PRODUCTION_HARDENING.md`, `CHANGELOG.md`.

@@ -8,6 +8,13 @@ terminology (scrap/recycling vocabulary) and grammar before release.
 - 470+ keys, identical key set to `en.json` (verified by `src/test/i18n-parity.test.js`).
 - Machine draft generated during Phases 1–5.
 
+## Phase 6 additions (machine drafts)
+- `newLot.serverSaved`, `newLot.phoneSaved`
+- `matches.change`, `matches.distanceNote`
+- `price.offerLabel`, `price.records`, `price.warningBelow`
+- `admin.priceSourceHint`, `admin.codeHint`
+- `common.tableScroll`
+
 ## Known problem areas
 - Technical terms: "IndexedDB", "UUID", "ledger", "percentile", "transport cost".
 - Safety copy (battery/cable guidance) — must be reviewed by a safety reviewer, not only a translator.
