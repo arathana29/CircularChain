@@ -53,7 +53,8 @@
     "add": "Add",
     "none": "None",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "tableScroll": "Scroll sideways to see all columns."
   },
   "nav": {
     "overview": "Overview",

@@ -64,6 +64,7 @@ export default function AdminTransactions() {
       />
 
       {transactions?.length ? (
+        <>
         <div className="table-wrap" style={{ marginBottom: 24 }}>
           <table className="data">
             <thead>
@@ -94,6 +95,8 @@ export default function AdminTransactions() {
             </tbody>
           </table>
         </div>
+        <p className="table-scroll-hint">{t('common.tableScroll')}</p>
+        </>
       ) : (
         <p className="small muted">{t('admin.noTransactions')}</p>
       )}
@@ -144,6 +147,7 @@ export default function AdminTransactions() {
           </tbody>
         </table>
       </div>
+      <p className="table-scroll-hint">{t('common.tableScroll')}</p>
     </>
   );
 }

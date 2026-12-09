@@ -75,7 +75,7 @@ export default function AdminPrices() {
         }
       />
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(300px, 1fr) minmax(0, 1.7fr)', alignItems: 'start' }}>
+      <div className="split reverse">
         <Card>
           <div className="card-title" style={{ marginBottom: 12 }}>
             {t('admin.addPrice')}
@@ -140,7 +140,7 @@ export default function AdminPrices() {
               </div>
             ) : null}
 
-            <Field label={t('admin.priceSource')} hint="e.g. Local scrap dealer price sheet">
+            <Field label={t('admin.priceSource')} hint={t('admin.priceSourceHint')}>
               <input
                 className="input"
                 value={form.source}
@@ -206,6 +206,7 @@ export default function AdminPrices() {
             </tbody>
           </table>
         </div>
+        <p className="table-scroll-hint">{t('common.tableScroll')}</p>
       </div>
     </>
   );

@@ -136,6 +136,7 @@ export default function AdminRecyclers() {
           </table>
         </div>
       )}
+      <p className="table-scroll-hint">{t('common.tableScroll')}</p>
 
       <ConfirmDialog
         open={Boolean(rejectTarget)}

@@ -95,6 +95,7 @@ export default function AdminUsers() {
           </tbody>
         </table>
       </div>
+      <p className="table-scroll-hint">{t('common.tableScroll')}</p>
     </>
   );
 }

@@ -175,12 +175,13 @@ export default function AdminMaterials() {
           </tbody>
         </table>
       </div>
+      <p className="table-scroll-hint">{t('common.tableScroll')}</p>
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('common.edit') : t('admin.addMaterial')} wide>
         <form className="form" onSubmit={save}>
           {formError ? <div className="form-alert error">{formError}</div> : null}
           <div className="input-grid">
-            <Field label={t('admin.materialCode')} hint="CAPITAL_LETTERS">
+            <Field label={t('admin.materialCode')} hint={t('admin.codeHint')}>
               <input
                 className="input"
                 value={form.code}
