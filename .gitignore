@@ -37,3 +37,7 @@ Thumbs.db
 
 # Temp
 tmp/
+
+# Python generated files
+__pycache__/
+*.py[cod]

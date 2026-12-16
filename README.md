@@ -1,3 +1,4 @@
+
 # CircularChain — Intelligent Informal Recycling Network
 
 A collector-first recycling platform that helps informal scrap collectors in India find
