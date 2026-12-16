@@ -1,0 +1,8 @@
+# Pinned training environment (CPU and GPU).
+# Python 3.11 or 3.12.
+torch==2.5.1
+torchvision==0.20.1
+numpy==2.2.1
+Pillow==11.1.0
+scikit-learn==1.6.1
+tqdm==4.67.1

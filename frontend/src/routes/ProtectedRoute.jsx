@@ -18,6 +18,11 @@ export default function ProtectedRoute({ role, children }) {
   if (!token || !user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
+  // The server refuses normal work while a PIN change is required; the UI
+  // follows the same rule so the user is never stuck on a broken screen.
+  if (user.mustChangePin) {
+    return <Navigate to="/change-pin" replace />;
+  }
   if (role && user.role !== role) {
     return <Navigate to={HOME[user.role] || '/'} replace />;
   }

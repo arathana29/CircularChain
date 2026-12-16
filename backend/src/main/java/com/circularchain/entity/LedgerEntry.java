@@ -60,6 +60,10 @@ public class LedgerEntry {
     @Column(name = "description", nullable = false, length = 300)
     private String description;
 
+    /** Client-generated idempotency key for an adjustment; null for ordinary entries. */
+    @Column(name = "adjustment_request_id")
+    private java.util.UUID adjustmentRequestId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

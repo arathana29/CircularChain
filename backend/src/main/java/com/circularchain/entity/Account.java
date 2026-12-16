@@ -61,6 +61,23 @@ public class Account {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    /** Bumped to revoke every issued access token for this account. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    /** Seeded administrators must choose a personal PIN before normal use. */
+    @Column(name = "must_change_pin", nullable = false)
+    private boolean mustChangePin = false;
+
+    @Column(name = "pin_changed_at")
+    private Instant pinChangedAt;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    @Column(name = "anonymised_at")
+    private Instant anonymisedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -73,5 +90,14 @@ public class Account {
 
     public boolean isLocked() {
         return lockedUntil != null && lockedUntil.isAfter(Instant.now());
+    }
+
+    /** True once the personal details of this account were pseudonymised. */
+    public boolean isAnonymised() {
+        return anonymisedAt != null;
+    }
+
+    public void revokeTokens() {
+        this.tokenVersion = this.tokenVersion + 1;
     }
 }

@@ -2,9 +2,12 @@ import axios from 'axios';
 
 export const TOKEN_KEY = 'cc_token';
 export const USER_KEY = 'cc_user';
+export const REFRESH_KEY = 'cc_refresh';
+
+const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
+  baseURL,
   timeout: 20000,
 });
 
@@ -41,14 +44,71 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** One refresh in flight at a time, shared by every failed request. */
+let refreshPromise = null;
+
+async function refreshSession() {
+  const refreshToken = localStorage.getItem(REFRESH_KEY);
+  if (!refreshToken) {
+    throw new Error('no refresh token');
+  }
+  const { data } = await axios.post(
+    `${baseURL}/api/auth/refresh`,
+    { refreshToken },
+    { timeout: 20000 }
+  );
+  localStorage.setItem(TOKEN_KEY, data.token);
+  localStorage.setItem(REFRESH_KEY, data.refreshToken);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  return data.token;
+}
+
+export function storeSession(auth) {
+  localStorage.setItem(TOKEN_KEY, auth.token);
+  if (auth.refreshToken) {
+    localStorage.setItem(REFRESH_KEY, auth.refreshToken);
+  }
+  localStorage.setItem(USER_KEY, JSON.stringify(auth.user));
+}
+
+export function clearSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
     const url = error.config?.url || '';
-    if (status === 401 && !url.includes('/api/auth/login')) {
+    // A wrong current PIN on change-pin is a form error, not an expired session.
+    const isAuthCall =
+      url.includes('/api/auth/login') ||
+      url.includes('/api/auth/refresh') ||
+      url.includes('/api/auth/change-pin');
+
+    // Try one silent refresh, then replay the original request once.
+    if (status === 401 && !isAuthCall && !error.config?.__retried) {
+      try {
+        refreshPromise = refreshPromise || refreshSession();
+        const token = await refreshPromise;
+        refreshPromise = null;
+        error.config.__retried = true;
+        error.config.headers = { ...error.config.headers, Authorization: `Bearer ${token}` };
+        return api.request(error.config);
+      } catch {
+        refreshPromise = null;
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(REFRESH_KEY);
+        // Queued offline lots stay in IndexedDB: never delete them here.
+        window.dispatchEvent(new Event('cc:session-expired'));
+      }
+    }
+
+    if (status === 401 && !isAuthCall) {
       localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
+      localStorage.removeItem(REFRESH_KEY);
       window.dispatchEvent(new Event('cc:session-expired'));
     }
     return Promise.reject(normalise(error));

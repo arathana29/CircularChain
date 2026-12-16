@@ -18,8 +18,11 @@ import java.util.List;
 
 /**
  * Reads "Authorization: Bearer ...", loads the account and puts an
- * AccountPrincipal into the security context. Loading the account on each
- * request means a deactivated account loses access immediately.
+ * AccountPrincipal into the security context.
+ *
+ * <p>The token must carry the account's current {@code token_version}. A PIN
+ * change, logout-all or account deactivation bumps the version, so every older
+ * token stops working immediately even though it has not expired.</p>
  */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -40,10 +43,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             String token = header.substring(7).trim();
-            String phone = jwtService.extractSubject(token);
-            if (phone != null) {
-                accountRepository.findByPhone(phone)
+            JwtService.TokenClaims claims = jwtService.extract(token);
+            if (claims != null && claims.phone() != null) {
+                accountRepository.findByPhone(claims.phone())
                         .filter(Account::isActive)
+                        .filter(account -> account.getTokenVersion() == claims.tokenVersion())
+                        .filter(account -> claims.accountId() == null
+                                || account.getId().equals(claims.accountId()))
                         .ifPresent(account -> {
                             AccountPrincipal principal = new AccountPrincipal(
                                     account.getId(),

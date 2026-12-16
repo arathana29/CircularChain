@@ -49,13 +49,14 @@ public abstract class PostgresIntegrationTest {
     /**
      * Removes transactional data between tests. TRUNCATE is used because the
      * ledger trigger deliberately blocks row-level DELETE on ledger_entry.
-     * Reference data (materials) is preserved.
+     * Reference data (materials, geography) is preserved.
      */
     protected void cleanDatabase() {
         jdbcTemplate.execute("""
-                truncate table ledger_entry, handover, lot_event, recycler_offer,
-                    lot_item, lot, account, recycler_material, recycler, collector,
-                    price_record restart identity cascade
+                truncate table ledger_entry, payment, handover, lot_event, lot_edit_history, recycler_offer,
+                    ai_prediction, lot_item, lot, refresh_token, consent_record, data_request,
+                    audit_event, account, recycler_material, recycler, collector,
+                    price_record, media_record restart identity cascade
                 """);
     }
 }

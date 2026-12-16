@@ -1,0 +1,322 @@
+{
+  "modelName": "mobilenet_v3_small",
+  "modelVersion": "etid-v1",
+  "architecture": "torchvision.models.mobilenet_v3_small",
+  "pretrainedWeights": "IMAGENET1K_V1",
+  "numClasses": 3,
+  "labels": [
+    "BATTERY",
+    "CABLE",
+    "PCB"
+  ],
+  "supportedClasses": [
+    "BATTERY",
+    "CABLE",
+    "PCB"
+  ],
+  "unsupportedClasses": [
+    "MOTOR",
+    "ALUMINIUM",
+    "PLASTIC"
+  ],
+  "inputSize": 224,
+  "normalisation": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "training": {
+    "epochs": 20,
+    "epochsRun": 20,
+    "batchSize": 32,
+    "learningRate": 0.0003,
+    "weightDecay": 0.0001,
+    "optimizer": "AdamW",
+    "scheduler": "CosineAnnealingLR",
+    "loss": "CrossEntropyLoss with inverse-frequency class weights",
+    "augmentation": [
+      "RandomResizedCrop(224, 0.65-1.0)",
+      "RandomHorizontalFlip",
+      "RandomRotation(12)",
+      "ColorJitter",
+      "RandomErasing(p=0.15)"
+    ],
+    "pretrained": true,
+    "seed": 1337,
+    "modelSelection": "best validation macro F1 (test split never loaded for selection)",
+    "earlyStoppingPatience": 6
+  },
+  "dataset": {
+    "root": "C:\\Users\\91882\\Desktop\\CircularChain-Datasets\\prepared\\etid",
+    "hash": "e8ad5d65f235dc66ad6c94c6128835fb5b720b74ef87b753eeb2891b72df3b29",
+    "classCounts": {
+      "BATTERY": 1445,
+      "CABLE": 183,
+      "PCB": 1201
+    },
+    "perSplit": {
+      "train": {
+        "BATTERY": 1011,
+        "CABLE": 129,
+        "PCB": 841
+      },
+      "val": {
+        "BATTERY": 217,
+        "CABLE": 27,
+        "PCB": 180
+      },
+      "test": {
+        "BATTERY": 217,
+        "CABLE": 27,
+        "PCB": 180
+      }
+    },
+    "auditPassed": true,
+    "nearDuplicateGroups": 205,
+    "nearDuplicateCrossSplitGroups": 0
+  },
+  "environment": {
+    "python": "3.11.15",
+    "torch": "2.5.1+cu121",
+    "torchvision": "0.20.1+cu121",
+    "cuda": "12.1",
+    "device": "cuda"
+  },
+  "bestValidationMacroF1": 0.9949156341049531,
+  "bestEpoch": 15,
+  "history": [
+    {
+      "epoch": 1,
+      "trainLoss": 0.2620558018021846,
+      "trainAcc": 0.8844018172640081,
+      "trainMacroF1": 0.8167218624983956,
+      "valLoss": 0.0685392934170042,
+      "valAcc": 0.9787735849056604,
+      "valMacroF1": 0.9736558718210094,
+      "lr": 0.00029815325108927063
+    },
+    {
+      "epoch": 2,
+      "trainLoss": 0.06807504188700013,
+      "trainAcc": 0.9767794043412418,
+      "trainMacroF1": 0.9704336622303593,
+      "valLoss": 0.04554297909456885,
+      "valAcc": 0.9882075471698113,
+      "valMacroF1": 0.9861724145056341,
+      "lr": 0.00029265847744427303
+    },
+    {
+      "epoch": 3,
+      "trainLoss": 0.040720746795101966,
+      "trainAcc": 0.9848561332660273,
+      "trainMacroF1": 0.984738952384598,
+      "valLoss": 0.032882793339733735,
+      "valAcc": 0.9858490566037735,
+      "valMacroF1": 0.9844855917222021,
+      "lr": 0.0002836509786282552
+    },
+    {
+      "epoch": 4,
+      "trainLoss": 0.025118063882619505,
+      "trainAcc": 0.9878849066128218,
+      "trainMacroF1": 0.9890330059306974,
+      "valLoss": 0.030970969915012213,
+      "valAcc": 0.9882075471698113,
+      "valMacroF1": 0.9915340801255601,
+      "lr": 0.0002713525491562421
+    },
+    {
+      "epoch": 5,
+      "trainLoss": 0.03151047851733773,
+      "trainAcc": 0.9868753154972236,
+      "trainMacroF1": 0.9840324701822719,
+      "valLoss": 0.03297154909966405,
+      "valAcc": 0.9858490566037735,
+      "valMacroF1": 0.9898361495135689,
+      "lr": 0.0002560660171779821
+    },
+    {
+      "epoch": 6,
+      "trainLoss": 0.02720708535266744,
+      "trainAcc": 0.9899040888440181,
+      "trainMacroF1": 0.987284765845238,
+      "valLoss": 0.03750348477915138,
+      "valAcc": 0.9882075471698113,
+      "valMacroF1": 0.9861755704956746,
+      "lr": 0.000238167787843871
+    },
+    {
+      "epoch": 7,
+      "trainLoss": 0.012025703799218345,
+      "trainAcc": 0.99444724886421,
+      "trainMacroF1": 0.9960054608244668,
+      "valLoss": 0.03751678387825965,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932175012386176,
+      "lr": 0.00021809857496093204
+    },
+    {
+      "epoch": 8,
+      "trainLoss": 0.014265135145693988,
+      "trainAcc": 0.9934376577486118,
+      "trainMacroF1": 0.9941612807113803,
+      "valLoss": 0.04281949908088894,
+      "valAcc": 0.9834905660377359,
+      "valMacroF1": 0.9881246167421965,
+      "lr": 0.00019635254915624216
+    },
+    {
+      "epoch": 9,
+      "trainLoss": 0.008254267223501848,
+      "trainAcc": 0.9959616355376073,
+      "trainMacroF1": 0.9970957595659007,
+      "valLoss": 0.024919614294632547,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932240996757127,
+      "lr": 0.00017346516975603468
+    },
+    {
+      "epoch": 10,
+      "trainLoss": 0.006456433715588371,
+      "trainAcc": 0.9974760222110045,
+      "trainMacroF1": 0.9970615828269193,
+      "valLoss": 0.023941611825991783,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932240996757127,
+      "lr": 0.00015000000000000001
+    },
+    {
+      "epoch": 11,
+      "trainLoss": 0.005824928496732033,
+      "trainAcc": 0.9979808177688037,
+      "trainMacroF1": 0.9985481683560279,
+      "valLoss": 0.0334317075045342,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932240996757127,
+      "lr": 0.0001265348302439654
+    },
+    {
+      "epoch": 12,
+      "trainLoss": 0.008795609990941575,
+      "trainAcc": 0.9964664310954063,
+      "trainMacroF1": 0.9963364865519787,
+      "valLoss": 0.030019324043069163,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932240996757127,
+      "lr": 0.0001036474508437579
+    },
+    {
+      "epoch": 13,
+      "trainLoss": 0.0044010145903401856,
+      "trainAcc": 0.9969712266532055,
+      "trainMacroF1": 0.9978218196744256,
+      "valLoss": 0.029495791832301138,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932240996757127,
+      "lr": 8.190142503906799e-05
+    },
+    {
+      "epoch": 14,
+      "trainLoss": 0.007483001201961153,
+      "trainAcc": 0.9964664310954063,
+      "trainMacroF1": 0.9974585348014,
+      "valLoss": 0.028565257393841782,
+      "valAcc": 0.9905660377358491,
+      "valMacroF1": 0.9932175012386176,
+      "lr": 6.183221215612905e-05
+    },
+    {
+      "epoch": 15,
+      "trainLoss": 0.006842217924985415,
+      "trainAcc": 0.9959616355376073,
+      "trainMacroF1": 0.9960067907861211,
+      "valLoss": 0.028523881987018954,
+      "valAcc": 0.9929245283018868,
+      "valMacroF1": 0.9949156341049531,
+      "lr": 4.393398282201788e-05
+    },
+    {
+      "epoch": 16,
+      "trainLoss": 0.005791802918086541,
+      "trainAcc": 0.9984856133266027,
+      "trainMacroF1": 0.9989110183830329,
+      "valLoss": 0.03193779106268781,
+      "valAcc": 0.9929245283018868,
+      "valMacroF1": 0.9949156341049531,
+      "lr": 2.86474508437579e-05
+    },
+    {
+      "epoch": 17,
+      "trainLoss": 0.005052459325807937,
+      "trainAcc": 0.9974760222110045,
+      "trainMacroF1": 0.9981843003747577,
+      "valLoss": 0.027493192349645982,
+      "valAcc": 0.9929245283018868,
+      "valMacroF1": 0.9949156341049531,
+      "lr": 1.6349021371744834e-05
+    },
+    {
+      "epoch": 18,
+      "trainLoss": 0.003646834768967939,
+      "trainAcc": 0.9974760222110045,
+      "trainMacroF1": 0.9981853891492737,
+      "valLoss": 0.02934057955303615,
+      "valAcc": 0.9929245283018868,
+      "valMacroF1": 0.9949156341049531,
+      "lr": 7.341522555726972e-06
+    },
+    {
+      "epoch": 19,
+      "trainLoss": 0.004340668776341004,
+      "trainAcc": 0.9984856133266027,
+      "trainMacroF1": 0.9989108006291715,
+      "valLoss": 0.027476436237177625,
+      "valAcc": 0.9929245283018868,
+      "valMacroF1": 0.9949156341049531,
+      "lr": 1.8467489107293517e-06
+    },
+    {
+      "epoch": 20,
+      "trainLoss": 0.005817188139689476,
+      "trainAcc": 0.9974760222110045,
+      "trainMacroF1": 0.9981853891492737,
+      "valLoss": 0.028302903379589447,
+      "valAcc": 0.9929245283018868,
+      "valMacroF1": 0.9949156341049531,
+      "lr": 0.0
+    }
+  ],
+  "trainedAt": "2026-12-11T06:14:21Z",
+  "durationSeconds": 1487.6,
+  "notes": [
+    "bestValidationMacroF1 is measured on the validation split, not the test split.",
+    "Run evaluate.py for test metrics and a confusion matrix.",
+    "The model supports only the classes in labels. Others are unsupported."
+  ],
+  "rejection": {
+    "method": "knn_cosine",
+    "score": "mean cosine similarity of the 5 nearest training embeddings",
+    "k": 5,
+    "threshold": 0.745773,
+    "referenceFile": "reference_embeddings.npz",
+    "referenceImages": 1981,
+    "embeddingSize": 576,
+    "selectedOn": "dev unknown set (ETID Keyboard/Laptop/Mobile/Mouse)",
+    "targetKnownRejectionRate": 0.02,
+    "measuredFinal": {
+      "knownRejectionRate": 0.0283,
+      "unknownRejectionRate": 0.849,
+      "falseAcceptanceRate": 0.151,
+      "auroc": 0.9813,
+      "unknownImages": 1709
+    },
+    "limitation": "Detection is partial. About 15% of ETID unknown images still pass, and field photos are untested."
+  }
+}

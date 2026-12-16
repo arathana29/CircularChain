@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as authApi from '../services/auth.js';
-import { TOKEN_KEY, USER_KEY } from '../services/api.js';
+import { REFRESH_KEY, TOKEN_KEY, USER_KEY, clearSession, storeSession } from '../services/api.js';
 
 const AuthContext = createContext(null);
 
@@ -19,17 +19,22 @@ export function AuthProvider({ children }) {
   const [booting, setBooting] = useState(Boolean(localStorage.getItem(TOKEN_KEY)));
 
   const persist = useCallback((auth) => {
-    localStorage.setItem(TOKEN_KEY, auth.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(auth.user));
+    storeSession(auth);
     setToken(auth.token);
     setUser(auth.user);
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+  const logout = useCallback(async () => {
+    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    // End the local session at once; a slow or failed revoke call must not keep the user signed in.
+    clearSession();
     setToken(null);
     setUser(null);
+    try {
+      if (refreshToken) await authApi.logout(refreshToken);
+    } catch {
+      // A failed logout call must not trap the user in the session.
+    }
   }, []);
 
   // Validate a stored token once on start-up.
@@ -46,8 +51,17 @@ export function AuthProvider({ children }) {
         localStorage.setItem(USER_KEY, JSON.stringify(fresh));
         setUser(fresh);
       })
-      .catch(() => {
-        if (!cancelled) logout();
+      .catch((error) => {
+        if (cancelled) return;
+        // An offline start must not end the session. The cached user and the
+        // stored token stay in place; the first successful call revalidates
+        // them, and a real 401 still signs the user out.
+        if (error?.code === 'NETWORK' || error?.code === 'TIMEOUT') {
+          return;
+        }
+        clearSession();
+        setToken(null);
+        setUser(null);
       })
       .finally(() => {
         if (!cancelled) setBooting(false);
@@ -94,6 +108,15 @@ export function AuthProvider({ children }) {
     [persist]
   );
 
+  const changePin = useCallback(
+    async (currentPin, newPin) => {
+      const auth = await authApi.changePin(currentPin, newPin);
+      persist(auth);
+      return auth.user;
+    },
+    [persist]
+  );
+
   const refresh = useCallback(async () => {
     const fresh = await authApi.me();
     localStorage.setItem(USER_KEY, JSON.stringify(fresh));
@@ -102,8 +125,18 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ token, user, booting, login, logout, registerCollector, registerRecycler, refresh }),
-    [token, user, booting, login, logout, registerCollector, registerRecycler, refresh]
+    () => ({
+      token,
+      user,
+      booting,
+      login,
+      logout,
+      changePin,
+      registerCollector,
+      registerRecycler,
+      refresh,
+    }),
+    [token, user, booting, login, logout, changePin, registerCollector, registerRecycler, refresh]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

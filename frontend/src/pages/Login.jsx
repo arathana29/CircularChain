@@ -8,6 +8,20 @@ import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
 
 const HOME = { COLLECTOR: '/collector', RECYCLER: '/recycler', ADMIN: '/admin' };
 
+/**
+ * Demo helpers exist only in a local development build AND only when the
+ * explicit flag is set. `import.meta.env.DEV` is false in every production
+ * build, so this whole block and its values are removed by the bundler.
+ */
+const SHOW_DEMO = import.meta.env.DEV && import.meta.env.VITE_SHOW_DEMO_LOGINS === 'true';
+const DEMO_LOGINS = SHOW_DEMO
+  ? [
+      { key: 'collector', phone: '9876543210', pin: '123456' },
+      { key: 'recycler', phone: '9876500001', pin: '123456' },
+      { key: 'admin', phone: '9000000000', pin: '432100' },
+    ]
+  : [];
+
 export default function Login() {
   const { t } = useTranslation();
   const { login } = useAuth();
@@ -26,13 +40,19 @@ export default function Login() {
       setError(t('auth.phoneRule'));
       return;
     }
-    if (!/^\d{4}$/.test(pin)) {
+    // Four digits are accepted once for an older account, then the app asks
+    // the user to choose a six-digit PIN. New PINs are always six digits.
+    if (!/^\d{4,6}$/.test(pin)) {
       setError(t('auth.pinRule'));
       return;
     }
     setBusy(true);
     try {
       const user = await login(phone, pin);
+      if (user.mustChangePin) {
+        navigate('/change-pin', { replace: true });
+        return;
+      }
       const redirect = location.state?.from;
       navigate(redirect && redirect !== '/login' ? redirect : HOME[user.role] || '/', { replace: true });
     } catch (err) {
@@ -122,7 +142,7 @@ export default function Login() {
                   autoComplete="current-password"
                   placeholder={t('auth.pinPlaceholder')}
                   value={pin}
-                  maxLength={4}
+                  maxLength={6}
                   onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))}
                   style={{ letterSpacing: '0.4em', paddingRight: 44 }}
                 />
@@ -154,18 +174,26 @@ export default function Login() {
             </Link>
           </div>
 
-          <div className="card flat tight" style={{ marginTop: 26, background: 'var(--surface-2)' }}>
-            <div className="small strong" style={{ marginBottom: 6 }}>
-              {t('common.demoData')} — demo logins
+          <p className="tiny muted" style={{ marginTop: 14 }}>
+            <Link to="/privacy">{t('privacy.link')}</Link>
+          </p>
+
+          {SHOW_DEMO ? (
+            <div className="card flat tight" style={{ marginTop: 26, background: 'var(--surface-2)' }}>
+              <div className="small strong" style={{ marginBottom: 6 }}>
+                {t('common.demoData')} — {t('auth.demoLogins')}
+              </div>
+              <div className="small muted" style={{ lineHeight: 1.7 }}>
+                {DEMO_LOGINS.map((entry, index) => (
+                  <span key={entry.key}>
+                    {index > 0 ? <br /> : null}
+                    {t(`auth.${entry.key}`)} <span className="nums">{entry.phone}</span> / PIN{' '}
+                    <span className="nums">{entry.pin}</span>
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="small muted" style={{ lineHeight: 1.7 }}>
-              Collector <span className="nums">9876543210</span> / PIN <span className="nums">1234</span>
-              <br />
-              Recycler <span className="nums">9876500001</span> / PIN <span className="nums">1234</span>
-              <br />
-              Admin <span className="nums">9000000000</span> / PIN <span className="nums">4321</span>
-            </div>
-          </div>
+          ) : null}
         </div>
       </main>
     </div>

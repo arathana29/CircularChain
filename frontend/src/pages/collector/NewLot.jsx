@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowRight, CloudOff, Save, ShieldAlert } from 'lucide-react';
@@ -6,12 +6,14 @@ import { useFetch } from '../../hooks/useFetch.js';
 import { useSync } from '../../hooks/useSync.js';
 import { listMaterials } from '../../services/materials.js';
 import { createLot } from '../../services/lots.js';
+import { classifyImage } from '../../services/ai.js';
 import { savePendingLot } from '../../utils/db.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { Card, ErrorState, LoadingBlock, PageHead, Spinner } from '../../components/ui.jsx';
 import MaterialIcon from '../../components/MaterialIcon.jsx';
 import PhotoUpload from '../../components/PhotoUpload.jsx';
 import LocationPicker from '../../components/LocationPicker.jsx';
+import AiSuggestion from '../../components/AiSuggestion.jsx';
 
 export default function NewLot() {
   const { t } = useTranslation();
@@ -32,8 +34,42 @@ export default function NewLot() {
   });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [ai, setAi] = useState({ loading: false, result: null, error: null });
+  const [aiAttempt, setAiAttempt] = useState(0);
+  const materialRef = useRef(null);
 
   const selected = materials?.find((material) => material.id === materialId);
+
+  // Preview classification runs only when a real file exists and the device is
+  // online. It never runs from a stored label and never confirms the material.
+  useEffect(() => {
+    if (!photo.file || !online) {
+      setAi({ loading: false, result: null, error: null });
+      return undefined;
+    }
+    let cancelled = false;
+    setAi({ loading: true, result: null, error: null });
+    classifyImage(photo.file)
+      .then((result) => {
+        if (!cancelled) setAi({ loading: false, result, error: null });
+      })
+      .catch((err) => {
+        if (!cancelled) setAi({ loading: false, result: null, error: err.message });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [photo.file, online, aiAttempt]);
+
+  const confirmSuggestion = () => {
+    if (!ai.result?.materialId) return;
+    setMaterialId(ai.result.materialId);
+    setErrors((prev) => ({ ...prev, material: null }));
+  };
+
+  const focusMaterials = () => {
+    materialRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const validate = () => {
     const next = {};
@@ -125,7 +161,7 @@ export default function NewLot() {
         <div className="split">
           <div className="stack">
             <Card>
-              <div className="card-title" style={{ marginBottom: 12 }}>
+              <div ref={materialRef} className="card-title" style={{ marginBottom: 12 }}>
                 {t('newLot.stepMaterial')}
               </div>
               <div className="grid grid-2" style={{ gap: 10 }}>
@@ -185,6 +221,19 @@ export default function NewLot() {
                 onChange={(next) => setPhoto((prev) => ({ ...prev, ...next }))}
                 disabled={busy}
               />
+              {photo.file ? (
+                <div style={{ marginTop: 14 }}>
+                  <AiSuggestion
+                    loading={ai.loading}
+                    result={ai.result}
+                    error={ai.error}
+                    onRetry={() => setAiAttempt((value) => value + 1)}
+                    onConfirm={confirmSuggestion}
+                    onCorrect={focusMaterials}
+                    busy={busy}
+                  />
+                </div>
+              ) : null}
             </Card>
 
             <Card>

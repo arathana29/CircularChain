@@ -2,6 +2,9 @@ package com.circularchain.repository;
 
 import com.circularchain.entity.PriceKind;
 import com.circularchain.entity.PriceRecord;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -51,4 +54,7 @@ public interface PriceRecordRepository extends JpaRepository<PriceRecord, Long> 
 
     @Query("select p.source from PriceRecord p where p.material.id = :materialId order by p.sourceDate desc")
     List<String> findSources(@Param("materialId") Long materialId);
+
+    @EntityGraph(attributePaths = {"material"})
+    Page<PriceRecord> findAllByOrderBySourceDateDescCreatedAtDesc(Pageable pageable);
 }

@@ -13,4 +13,6 @@ public interface RecyclerOfferRepository extends JpaRepository<RecyclerOffer, Lo
     Optional<RecyclerOffer> findTopByLotIdAndRecyclerIdOrderByCreatedAtDesc(Long lotId, Long recyclerId);
 
     long countByRecyclerId(Long recyclerId);
+
+    boolean existsByLotId(Long lotId);
 }

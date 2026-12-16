@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
+  BrainCircuit,
   CheckCircle2,
   Clock,
   IndianRupee,
@@ -12,7 +13,7 @@ import {
   Warehouse,
 } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch.js';
-import { getDashboard, listFlagged } from '../../services/admin.js';
+import { getAiOverview, getDashboard, listFlagged } from '../../services/admin.js';
 import {
   Badge,
   Card,
@@ -28,6 +29,11 @@ export default function AdminDashboard() {
   const { t } = useTranslation();
   const { data, loading, error, reload } = useFetch(() => getDashboard(), []);
   const { data: flags } = useFetch(() => listFlagged(), []);
+  const { data: ai } = useFetch(() => getAiOverview(), []);
+  const topLabels = (ai?.labelDistribution || [])
+    .filter((row) => row.label)
+    .slice(0, 6);
+  const maxLabel = Math.max(1, ...topLabels.map((row) => row.count));
 
   if (loading) return <LoadingBlock label={t('common.loading')} />;
   if (error) return <ErrorState message={error.message} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -59,6 +65,82 @@ export default function AdminDashboard() {
           note={`${data?.sourcedPriceRecords ?? 0} ${t('admin.sourced')}`}
         />
       </div>
+
+      <Card style={{ marginBottom: 22 }}>
+        <div className="card-head">
+          <div>
+            <div className="card-title row" style={{ gap: 8 }}>
+              <BrainCircuit size={18} /> {t('admin.aiTitle')}
+            </div>
+            <div className="card-sub">{t('admin.aiSub')}</div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <Badge tone={ai?.serviceAvailable ? 'green' : 'amber'}>
+              {ai?.serviceAvailable ? t('admin.aiAvailable') : t('admin.aiUnavailable')}
+            </Badge>
+            <Badge tone="grey">{ai?.activeModelName || '—'} · {ai?.activeModelVersion || '—'}</Badge>
+          </div>
+        </div>
+
+        {ai ? (
+          <>
+            <div className="grid grid-4" style={{ marginTop: 14 }}>
+              <Stat label={t('admin.aiServer')} value={ai.serverModelPredictions} />
+              <Stat label={t('admin.aiCorrections')} value={ai.humanCorrections} />
+              <Stat label={t('admin.aiUncertain')} value={ai.uncertainPredictions} />
+              <Stat label={t('admin.aiFailures')} value={ai.inferenceFailures} />
+            </div>
+
+            <div className="grid grid-2" style={{ marginTop: 16 }}>
+              <div>
+                <div className="small strong" style={{ marginBottom: 8 }}>{t('admin.aiVersions')}</div>
+                {ai.modelVersions?.length ? (
+                  <div className="stack-sm">
+                    {ai.modelVersions.map((row) => (
+                      <div key={row.modelVersion} className="row-between small">
+                        <span className="muted">{row.modelVersion}</span>
+                        <strong className="nums">{row.count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                ) : <span className="small muted">{t('admin.aiEmpty')}</span>}
+                <div className="row-between small" style={{ marginTop: 10 }}>
+                  <span className="muted">{t('admin.aiUnsupported')}</span>
+                  <strong className="nums">{ai.unsupportedCategories}</strong>
+                </div>
+                <div className="row-between small">
+                  <span className="muted">{t('admin.aiLast')}</span>
+                  <strong>{ai.lastPredictionAt ? formatDateTime(ai.lastPredictionAt) : '—'}</strong>
+                </div>
+              </div>
+
+              <div>
+                <div className="small strong" style={{ marginBottom: 8 }}>{t('admin.aiDistribution')}</div>
+                {topLabels.length ? (
+                  <div className="stack-sm">
+                    {topLabels.map((row) => (
+                      <div key={row.label}>
+                        <div className="row-between tiny muted">
+                          <span>{t(`materials.${row.label}`, row.label)}</span>
+                          <span className="nums">{row.count}</span>
+                        </div>
+                        <div className="bar-track" style={{ height: 6 }}>
+                          <div className="bar-fill" style={{ width: `${Math.round((row.count / maxLabel) * 100)}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : <span className="small muted">{t('admin.aiEmpty')}</span>}
+              </div>
+            </div>
+            {ai.notes?.length ? (
+              <p className="tiny muted" style={{ marginTop: 12 }}>{ai.notes[0]}</p>
+            ) : null}
+          </>
+        ) : (
+          <div className="skeleton" style={{ height: 80, marginTop: 12 }} />
+        )}
+      </Card>
 
       <div className="split">
         <Card>

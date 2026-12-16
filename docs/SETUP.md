@@ -21,7 +21,7 @@ CREATE DATABASE circularchain_test OWNER circularchain;
 ```
 
 If your PostgreSQL runs on 5432, either use that port in `DB_URL` or keep 5433 as used during
-development. Nothing else needs to be created: Flyway applies `V1`, `V2` and `V3` on startup.
+development. Nothing else needs to be created: Flyway applies all migrations (`V1`–`V11`) on startup.
 
 Verify the schema afterwards:
 
@@ -75,7 +75,7 @@ cd frontend && npm run build          # → frontend/dist
 
 ```bash
 cd backend
-mvn test                                  # 34 tests against circularchain_test
+mvn test                                  # backend suite against your test database
 USE_TESTCONTAINERS=true mvn test          # Docker-based, disposable postgres:16
 ```
 
@@ -98,14 +98,17 @@ npm run preview      # serve the built app
 ```bash
 cp .env.example .env
 # edit .env → set a real JWT_SECRET (openssl rand -base64 48)
-docker compose up --build
+docker compose --profile ai up --build -d
 ```
 
 * frontend → <http://localhost:8081>
-* backend → <http://localhost:8080/api/health>
+* backend (through the frontend proxy) → <http://localhost:8081/api/health>
 * db → `localhost:5433`, data in the `dbdata` volume, photos in the `uploads` volume.
 
-Stop: `docker compose down` (keeps data). Wipe everything: `docker compose down -v`.
+Stop the containers and keep the data: `docker compose --profile ai stop`.
+Remove the containers and network only: `docker compose --profile ai down`.
+
+**Never run `docker compose down -v`.** It deletes the data volumes.
 
 ---
 
@@ -118,7 +121,7 @@ Stop: `docker compose down` (keeps data). Wipe everything: `docker compose down 
 | `Schema-validation: missing table` | Flyway did not run (bad `DB_URL`) or `ddl-auto` was changed. Keep `validate`. |
 | `401` right after login | Token expired (`JWT_TTL_MINUTES`) or `JWT_SECRET` changed while a token was alive — log in again. |
 | CORS error in the browser | Call the API through the Vite proxy (relative `/api/...`), or add your origin to `CORS_ORIGINS`. |
-| Photos 404 | Backend started from a different working directory → check `STORAGE_DIR`; frontend proxies `/uploads`. |
+| Photos 404 | Signed media URL expired or the photo was deleted. Photos are private and only load through short-lived `/api/media` links; reload the lot. |
 | Photo upload 413 | File above 5 MB (`spring.servlet.multipart.max-file-size`). |
 | Recycler missing from matches | By design: inactive, unverified, missing a buying price, or does not accept every material in the lot. |
 | "A reliable estimate is not available" | Fewer than 5 **SOURCED** records in 30/90 days. Add sourced prices in the admin panel; SIMULATED rows never count. |
@@ -130,13 +133,17 @@ Stop: `docker compose down` (keeps data). Wipe everything: `docker compose down 
 
 ## 8. Where the demo data lives
 
-`DataSeeder` runs **only** when the `demo` profile is active (it is the default). It creates:
+`DataSeeder` runs **only** when `SPRING_PROFILES_ACTIVE=demo` and `SEED_ENABLED=true`.
+With the demo settings in `.env`, it creates these accounts (all PINs are six digits):
 
-* admin `9000000000` / `4321`
-* collector `9876543210` / `1234` (Tamil preference to demo i18n)
-* recyclers `9876500001…4` / `1234`, one partially configured on purpose
+* admin `9000000000` / `432100`
+* collector `9876543210` / `123456` (Tamil preference to demo i18n)
+* recyclers `9876500001`, `9876500002`, `9876500003`, `9876500004` / `123456`, one partially configured on purpose
 * six materials come from Flyway, not the seeder
 * price records, all `SIMULATED`, source "CircularChain demo dataset (sample …)"
+
+The default profile is `prod`. Demo accounts appear only when the demo profile and
+`SEED_ENABLED=true` are both set, as in `.env`.
 
 For a clean start:
 
@@ -172,7 +179,7 @@ VS Code offers them from `.vscode/extensions.json` → **Install All**:
 | `Run: backend` | starts PostgreSQL if needed, then Spring Boot on `:8080` |
 | `Run: frontend` | `npm run dev` on `http://127.0.0.1:5173` |
 | `Run: start database` | PostgreSQL on `127.0.0.1:5433` only |
-| `Run: backend tests` | the 34 JUnit tests |
+| `Run: backend tests` | the backend JUnit test suite |
 | `Run: frontend build` | production build into `frontend/dist` |
 | `Run: stop database` | stops PostgreSQL |
 

@@ -46,4 +46,14 @@ public class LotItem {
 
     @Column(name = "predicted_confidence", precision = 5, scale = 4)
     private BigDecimal predictedConfidence;
+
+    /** True once a human confirmed or corrected the material for this item. */
+    @Column(name = "verified", nullable = false)
+    private boolean verified = false;
+
+    @Column(name = "verified_by", length = 15)
+    private String verifiedBy;
+
+    @Column(name = "verified_at")
+    private java.time.Instant verifiedAt;
 }

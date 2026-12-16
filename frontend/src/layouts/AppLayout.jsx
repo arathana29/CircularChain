@@ -23,6 +23,9 @@ import {
   X,
   CloudOff,
   RefreshCw,
+  History,
+  Scale,
+  ScrollText,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import PageTransition from '../motion/PageTransition.jsx';
@@ -43,6 +46,7 @@ const NAV = {
   RECYCLER: [
     { to: '/recycler', label: 'nav.overview', icon: LayoutDashboard, end: true },
     { to: '/recycler/lots', label: 'nav.incoming', icon: Truck },
+    { to: '/recycler/transactions', label: 'nav.history', icon: History },
     { to: '/recycler/prices', label: 'nav.prices', icon: CircleDollarSign },
   ],
   ADMIN: [
@@ -52,6 +56,8 @@ const NAV = {
     { to: '/admin/prices', label: 'nav.prices', icon: BadgeIndianRupee },
     { to: '/admin/users', label: 'nav.users', icon: Users },
     { to: '/admin/transactions', label: 'nav.transactions', icon: Store },
+    { to: '/admin/ledger', label: 'nav.adjustment', icon: Scale },
+    { to: '/admin/audit', label: 'nav.audit', icon: ScrollText },
   ],
 };
 
@@ -66,15 +72,16 @@ const MOBILE_COLLECTOR = [
 const MOBILE_RECYCLER = [
   { to: '/recycler', label: 'nav.overview', icon: LayoutDashboard, end: true },
   { to: '/recycler/lots', label: 'nav.incoming', icon: Truck },
+  { to: '/recycler/transactions', label: 'nav.history', icon: History },
   { to: '/recycler/prices', label: 'nav.prices', icon: CircleDollarSign },
 ];
 
 const MOBILE_ADMIN = [
   { to: '/admin', label: 'nav.adminHome', icon: LayoutDashboard, end: true },
   { to: '/admin/recyclers', label: 'nav.recyclers', icon: ShieldCheck },
-  { to: '/admin/materials', label: 'nav.materials', icon: Recycle },
-  { to: '/admin/prices', label: 'nav.prices', icon: BadgeIndianRupee },
   { to: '/admin/transactions', label: 'nav.transactions', icon: Store },
+  { to: '/admin/ledger', label: 'nav.adjustment', icon: Scale },
+  { to: '/admin/audit', label: 'nav.audit', icon: ScrollText },
 ];
 
 const TITLES = {
@@ -87,6 +94,7 @@ const TITLES = {
   '/collector/safety': 'nav.safety',
   '/recycler': 'nav.overview',
   '/recycler/lots': 'nav.incoming',
+  '/recycler/transactions': 'nav.history',
   '/recycler/prices': 'nav.prices',
   '/admin': 'nav.adminHome',
   '/admin/recyclers': 'nav.recyclers',
@@ -94,6 +102,8 @@ const TITLES = {
   '/admin/prices': 'nav.prices',
   '/admin/users': 'nav.users',
   '/admin/transactions': 'nav.transactions',
+  '/admin/ledger': 'nav.adjustment',
+  '/admin/audit': 'nav.audit',
 };
 
 export default function AppLayout() {

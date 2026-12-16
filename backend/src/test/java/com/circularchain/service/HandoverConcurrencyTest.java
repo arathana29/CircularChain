@@ -1,8 +1,10 @@
 package com.circularchain.service;
 
+import com.circularchain.dto.LotDtos;
 import com.circularchain.dto.RecyclerDtos;
 import com.circularchain.entity.Collector;
 import com.circularchain.entity.Handover;
+import com.circularchain.entity.HandoverStatus;
 import com.circularchain.entity.LedgerEntry;
 import com.circularchain.entity.Lot;
 import com.circularchain.entity.LotItem;
@@ -36,9 +38,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Proves the SELECT ... FOR UPDATE handover guard: ten phones confirming the
- * same lot at the same moment produce exactly one handover, one ledger entry
- * and one COMPLETED status.
+ * Proves both halves of the transaction guarantee:
+ *
+ * <ol>
+ *   <li>Ten phones submitting the final numbers at the same moment produce
+ *       exactly one handover and NO ledger entry.</li>
+ *   <li>The collector confirmation completes the lot and writes exactly one
+ *       ledger entry. A second confirmation is refused.</li>
+ * </ol>
  */
 class HandoverConcurrencyTest extends PostgresIntegrationTest {
 
@@ -59,6 +66,7 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
 
     private Lot lot;
     private Long recyclerId;
+    private Long collectorId;
 
     @Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
@@ -74,6 +82,7 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
                     collector.setPhone("9876543299");
                     collector.setCity("Coimbatore");
                     collector = collectorRepository.save(collector);
+                    collectorId = collector.getId();
 
                     Material pcb = materialRepository.findByCode("PCB").orElseThrow();
 
@@ -91,20 +100,20 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
                     recycler = recyclerRepository.save(recycler);
                     recyclerId = recycler.getId();
 
-                    lot = new Lot();
-                    lot.setCollector(collector);
-                    lot.setClientUuid(UUID.randomUUID());
-                    lot.setStatus(LotStatus.HANDED_OVER);
-                    lot.setEstimatedWeightKg(new BigDecimal("12.00"));
-                    lot.setLatitude(new BigDecimal("11.016800"));
-                    lot.setLongitude(new BigDecimal("76.955800"));
-                    lot.setCity("Coimbatore");
-                    lot.setSelectedRecycler(recycler);
+                    Lot created = new Lot();
+                    created.setCollector(collector);
+                    created.setClientUuid(UUID.randomUUID());
+                    created.setStatus(LotStatus.HANDED_OVER);
+                    created.setEstimatedWeightKg(new BigDecimal("12.00"));
+                    created.setLatitude(new BigDecimal("11.016800"));
+                    created.setLongitude(new BigDecimal("76.955800"));
+                    created.setCity("Coimbatore");
+                    created.setSelectedRecycler(recycler);
                     LotItem item = new LotItem();
                     item.setMaterial(pcb);
                     item.setEstimatedWeightKg(new BigDecimal("12.00"));
-                    lot.addItem(item);
-                    lot = lotRepository.save(lot);
+                    created.addItem(item);
+                    lot = lotRepository.save(created);
                 });
     }
 
@@ -114,7 +123,7 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void tenSimultaneousConfirmationsCreateOneHandoverAndOneLedgerEntry() throws Exception {
+    void tenSimultaneousSubmissionsCreateOneHandoverAndNoEarnings() throws Exception {
         int threads = 10;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
@@ -126,11 +135,11 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
             pool.submit(() -> {
                 try {
                     start.await();
-                    handoverService.confirmHandover(
+                    handoverService.submitHandover(
                             lot.getId(),
                             recyclerId,
                             "9876500099",
-                            new RecyclerDtos.ConfirmHandoverRequest(
+                            new RecyclerDtos.SubmitHandoverRequest(
                                     new BigDecimal("12.20"),
                                     new BigDecimal("210.00"),
                                     PaymentMode.UPI,
@@ -151,18 +160,49 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
         pool.shutdown();
 
         List<Handover> handovers = handoverRepository.findAll();
-        List<LedgerEntry> entries = ledgerEntryRepository.findAll();
-
         assertThat(success.get()).isEqualTo(1);
         assertThat(rejected.get()).isEqualTo(9);
         assertThat(handovers).hasSize(1);
-        assertThat(entries).hasSize(1);
+        assertThat(handovers.get(0).getStatus()).isEqualTo(HandoverStatus.PENDING_CONFIRMATION);
         assertThat(handovers.get(0).getTotalAmount()).isEqualByComparingTo("2562.00");
+
+        // Recycler confirmation alone must never create money.
+        assertThat(ledgerEntryRepository.findAll()).isEmpty();
+        assertThat(lotRepository.findById(lot.getId()).orElseThrow().getStatus())
+                .isEqualTo(LotStatus.PENDING_CONFIRMATION);
+    }
+
+    @Test
+    void collectorConfirmationCompletesExactlyOnce() {
+        handoverService.submitHandover(
+                lot.getId(), recyclerId, "9876500099",
+                new RecyclerDtos.SubmitHandoverRequest(
+                        new BigDecimal("12.20"), new BigDecimal("210.00"),
+                        PaymentMode.UPI, null));
+
+        handoverService.confirmByCollector(
+                lot.getId(), collectorId, "9876543299",
+                new LotDtos.ConfirmHandoverRequest(true, null));
+
+        List<Handover> handovers = handoverRepository.findAll();
+        List<LedgerEntry> entries = ledgerEntryRepository.findAll();
+        assertThat(handovers).hasSize(1);
+        assertThat(handovers.get(0).getStatus()).isEqualTo(HandoverStatus.COMPLETED);
+        assertThat(handovers.get(0).getCollectorConfirmedBy()).isEqualTo("9876543299");
+        assertThat(entries).hasSize(1);
         assertThat(entries.get(0).getAmount()).isEqualByComparingTo("2562.00");
         assertThat(lotRepository.findById(lot.getId()).orElseThrow().getStatus())
                 .isEqualTo(LotStatus.COMPLETED);
 
-        // The database trigger must refuse any edit of the ledger row.
+        // A second confirmation must be refused, not duplicated.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        handoverService.confirmByCollector(
+                                lot.getId(), collectorId, "9876543299",
+                                new LotDtos.ConfirmHandoverRequest(true, null)))
+                .isInstanceOf(ApiException.class);
+        assertThat(ledgerEntryRepository.findAll()).hasSize(1);
+
+        // The database trigger must refuse any edit or delete of the ledger row.
         Long entryId = entries.get(0).getId();
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                         jdbcTemplate.update("update ledger_entry set amount = 0 where id = ?", entryId))
@@ -170,5 +210,24 @@ class HandoverConcurrencyTest extends PostgresIntegrationTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                         jdbcTemplate.update("delete from ledger_entry where id = ?", entryId))
                 .hasMessageContaining("immutable");
+    }
+
+    @Test
+    void collectorRejectionCreatesNoEarningsAndOpensADispute() {
+        handoverService.submitHandover(
+                lot.getId(), recyclerId, "9876500099",
+                new RecyclerDtos.SubmitHandoverRequest(
+                        new BigDecimal("12.20"), new BigDecimal("120.00"),
+                        PaymentMode.UPI, null));
+
+        handoverService.rejectByCollector(lot.getId(), collectorId, "Price is too low");
+
+        List<Handover> handovers = handoverRepository.findAll();
+        assertThat(handovers).hasSize(1);
+        assertThat(handovers.get(0).getStatus()).isEqualTo(HandoverStatus.DISPUTED);
+        assertThat(handovers.get(0).getCollectorRejectReason()).isEqualTo("Price is too low");
+        assertThat(ledgerEntryRepository.findAll()).isEmpty();
+        assertThat(lotRepository.findById(lot.getId()).orElseThrow().getStatus())
+                .isEqualTo(LotStatus.DISPUTED);
     }
 }

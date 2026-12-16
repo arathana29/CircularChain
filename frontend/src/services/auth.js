@@ -8,4 +8,11 @@ export const registerCollector = async (payload) =>
 export const registerRecycler = async (payload) =>
   (await api.post('/api/auth/recycler/register', payload)).data;
 
+export const changePin = async (currentPin, newPin) =>
+  (await api.post('/api/auth/change-pin', { currentPin, newPin })).data;
+
+export const logout = async (refreshToken) => {
+  await api.post('/api/auth/logout', { refreshToken });
+};
+
 export const me = async () => (await api.get('/api/auth/me')).data;

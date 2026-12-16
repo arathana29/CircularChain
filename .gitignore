@@ -10,6 +10,10 @@ frontend/dev-dist/
 uploads/
 *.log
 
+# AI model weights are produced locally and never committed
+ai/inference-service/models/*.pt
+ai/inference-service/models/*.npz
+
 # Dependencies
 node_modules/
 

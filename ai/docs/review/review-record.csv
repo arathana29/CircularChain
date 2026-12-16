@@ -1,0 +1,13 @@
+group,image_path,existing_label,provenance,decision,corrected_label,reviewer_role,review_date,explanation
+G1,BATTERY/train/Ewaste-6_battery_138.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G1,PCB/train/Ewaste-6_pcb_495.jpg,PCB,ETID v1 class PCB (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,BATTERY/train/image_20260217_165907.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,PCB/train/image_20260217_171402.jpg,PCB,ETID v1 class PCB (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,PCB/train/image_20260217_171341.jpg,PCB,ETID v1 class PCB (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,BATTERY/train/image_20260217_170209.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,BATTERY/train/image_20260217_170129.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,PCB/train/image_20260217_171422.jpg,PCB,ETID v1 class PCB (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,BATTERY/train/image_20260217_170109.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G2,BATTERY/train/image_20260217_170028.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G3,BATTERY/val/Ewaste-12_battery_27.jpg,BATTERY,ETID v1 class Battery (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,
+G3,PCB/val/Ewaste-12_pcb_4.jpg,PCB,ETID v1 class PCB (Mendeley 10.17632/bndsgcspbx.1, CC BY 4.0 with third-party caveat),,,,,

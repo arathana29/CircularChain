@@ -1,0 +1,151 @@
+# CircularChain — production stack for one hardened VM.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Only the gateway publishes ports (80 for the ACME challenge / redirect,
+# 443 for HTTPS). The backend, the frontend and PostgreSQL are reachable only
+# on the internal compose network. Nothing binds 0.0.0.0 by accident.
+#
+# TLS certificates are mounted read-only from ./certs. Obtain them with a
+# real ACME client (see docs/DEPLOYMENT.md). This file does not request or
+# renew certificates by itself.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: circularchain-db
+    environment:
+      POSTGRES_DB: circularchain
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./backups:/backups:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d circularchain"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  backend:
+    build: ./backend
+    container_name: circularchain-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/circularchain
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
+      JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-14}
+      STORAGE_DIR: /app/uploads
+      MEDIA_URL_MINUTES: ${MEDIA_URL_MINUTES:-30}
+      SPRING_PROFILES_ACTIVE: prod
+      # Only the compose network may set X-Forwarded-For. Change this when the
+      # proxy uses a different subnet. See docs/DEPLOYMENT.md.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+      SEED_ENABLED: "false"
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://inference:8090}
+      AI_CONNECT_TIMEOUT_MS: ${AI_CONNECT_TIMEOUT_MS:-2000}
+      AI_READ_TIMEOUT_MS: ${AI_READ_TIMEOUT_MS:-8000}
+      AI_MODEL_NAME: ${AI_MODEL_NAME:-mobilenet_v3_small}
+      AI_MODEL_VERSION: ${AI_MODEL_VERSION:-none}
+      PRIVACY_CONSENT_VERSION: ${PRIVACY_CONSENT_VERSION:-2026-01}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-730}
+      MEDIA_RETENTION_DAYS: ${MEDIA_RETENTION_DAYS:-365}
+      DATA_REQUEST_RETENTION_DAYS: ${DATA_REQUEST_RETENTION_DAYS:-365}
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+    volumes:
+      - uploads:/app/uploads
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # Optional AI inference. Internal only: no ports. Model files are mounted
+  # read-only. Enable with: docker compose -f docker-compose.prod.yml \
+  #   --profile ai up -d --build
+  inference:
+    profiles: ["ai"]
+    build: ./ai/inference-service
+    container_name: circularchain-inference
+    environment:
+      MODEL_PATH: /models/model.pt
+      MODEL_METADATA_PATH: /models/metadata.json
+      CONFIDENCE_THRESHOLD: ${AI_CONFIDENCE_THRESHOLD:-0.55}
+      MAX_UPLOAD_BYTES: 5242880
+    volumes:
+      - ./ai/inference-service/models:/models:ro
+    expose:
+      - "8090"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4)\" || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
+  frontend:
+    build: ./frontend
+    container_name: circularchain-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: circularchain-gateway
+    depends_on:
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./certbot-webroot:/var/www/certbot:ro
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+volumes:
+  dbdata:
+  uploads:

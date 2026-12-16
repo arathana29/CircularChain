@@ -134,9 +134,13 @@ export default function Earnings() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            ) : (
+            ) : entries.length === 0 ? (
               <p className="small muted" style={{ marginTop: 10 }}>
                 {t('earnings.emptyText')}
+              </p>
+            ) : (
+              <p className="small muted" style={{ marginTop: 10 }}>
+                {t('earnings.chartNeedsTwo')}
               </p>
             )}
           </Card>

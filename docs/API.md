@@ -19,7 +19,7 @@ Errors use one shape:
 | 403 | Authenticated but wrong role, or account deactivated |
 | 404 | Not found — also used when a resource belongs to someone else |
 | 409 | Business rule conflict (duplicate phone, illegal status change, already handed over) |
-| 423 | Account temporarily locked after repeated wrong PINs |
+| 429 | Too many attempts, including a temporary lock after repeated wrong PINs |
 | 413/415 | Photo too large / wrong type |
 
 ---
@@ -30,8 +30,15 @@ Errors use one shape:
 | --- | --- | --- | --- |
 | POST | `/register` | public | `{name, phone, pin, city?, district?, state?, preferredLanguage?}` → 201 `{token, user}`. Role is always COLLECTOR. |
 | POST | `/recycler/register` | public | `{name, phone, pin, authorizationNo, city, ...}` → 201, account starts **unverified**. |
-| POST | `/login` | public | `{phone, pin}` → `{token, user}` |
+| POST | `/login` | public | `{phone, pin}` → `{token, refreshToken, user}`. New accounts use six digits; a legacy four-digit PIN is accepted once and then must be changed. Five wrong PINs lock the account for a short time. |
+| POST | `/refresh` | public | `{refreshToken}` → a new token pair. Reusing a rotated token revokes every session for the account. |
+| POST | `/logout` | public | `{refreshToken}` → revokes that refresh token. |
+| POST | `/logout-all` | any | revokes all refresh tokens for the current account. |
+| POST | `/change-pin` | any | `{currentPin, newPin}` → `{token, refreshToken, user}`. New PIN must be six digits. |
 | GET | `/me` | any | current profile |
+
+Demo accounts in the README use six-digit PINs: collector `9876543210` / `123456`, recycler
+`9876500001` / `123456`, admin `9000000000` / `432100`.
 
 `user` = `{id, role, phone, name, preferredLanguage, collectorId?, recyclerId?, authorized?, active}`.
 
@@ -67,7 +74,8 @@ and — only when no sourced data exists — `demoSamples[]` + `demoNote` (SIMUL
 | --- | --- | --- |
 | POST | `` | `{clientUuid, materialId, estimatedWeightKg, latitude?, longitude?, address?, city?, notes?, photoPath?, items?}` → 201. Repeating a `clientUuid` returns the existing lot. |
 | GET | `` | the logged-in collector's lots |
-| GET | `/{id}` | detail incl. items, selected recycler, handover, journey |
+| GET | `/{id}` | detail incl. items, selected recycler, handover, journey, `editable`, `editBlockReason`, `editVersion`, `editHistory` |
+| PUT | `/{id}` | safe collector edit: `{materialId, estimatedWeightKg, latitude?, longitude?, address?, city?, district?, state?, notes?, reason?, expectedVersion, requestId, confirmMaterialChange?}`. Allowed only for the owning collector on a single-item `SYNCED` lot with no selected recycler, offers, non-`SYNCED` journey events, handover, payment or ledger rows. A material change needs `confirmMaterialChange: true`. Returns 409 for `LOT_NOT_EDITABLE`, `STALE_LOT_VERSION`, `MATERIAL_CONFIRMATION_REQUIRED` or `EDIT_REQUEST_CONFLICT`; a repeated identical `requestId` returns the existing edit without new history. |
 | POST | `/sync` | `{lots:[…]}` offline queue; per-lot result `{clientUuid, status, lotId?, message?}` with `synced`/`failed` counts |
 | GET | `/{id}/matches` | ranked recyclers + `locationAvailable`, `message` |
 | GET | `/{id}/journey` | status timeline |
@@ -86,6 +94,7 @@ and — only when no sourced data exists — `demoSamples[]` + `demoNote` (SIMUL
 | POST | `/lots/{id}/reject` | `{reason?}` → REJECTED |
 | POST | `/lots/{id}/offer` | `{pricePerKg, note?}` |
 | POST | `/lots/{id}/confirm-handover` | `{actualWeightKg, finalPricePerKg, paymentMode, notes?}` → handover + ledger, status COMPLETED |
+| GET | `/transactions` | the logged-in recycler's own handovers and payment records |
 | GET | `/profile` | profile + accepted materials and buying prices |
 | PUT | `/materials` | `{materials:[{materialId, pricePerKg}], minQuantityKg?}` |
 | GET | `/stats` | dashboard counters |
@@ -107,7 +116,10 @@ and — only when no sourced data exists — `demoSamples[]` + `demoNote` (SIMUL
 | --- | --- | --- |
 | POST | `/images` | multipart field `file`; JPEG/PNG/WebP ≤ 5 MB → `{path, url}` |
 
-Files are served from `/uploads/...`.
+Photos are private. There is no public `/uploads` route. `url` is a signed, short-lived
+`/api/media` link. Before the photo is attached to a lot, the link is bound to the uploader's
+account (`u=`). After attach, it is bound to the lot (`l=`). A tampered or expired link returns
+403, and an unattached preview link stops working after attach.
 
 ---
 
@@ -128,14 +140,17 @@ Files are served from `/uploads/...`.
 | GET | `/prices` | price records with kind, source, date |
 | POST | `/prices` | `{materialId, pricePerKg, location, kind, source, sourceDate}` |
 | GET | `/lots` | every lot |
+| GET | `/lots/{id}` | one lot with its existing ledger entries (for adjustment context) |
 | GET | `/transactions` | handovers + ledger |
+| POST | `/ledger/adjustment` | `{lotId, amount, reason, requestId}` → new `ADJUSTMENT` row; `requestId` makes retries idempotent; audit event written |
+| GET | `/audit?page=0&size=20` | paginated audit events, newest first |
 | GET | `/flagged` | low-offer / suspicious transactions |
 
 ---
 
 ## Health
 
-`GET /api/health` → `{status: "UP"}` — used by Docker/uptime checks.
+`GET /api/health` → `{status: "UP", database: "UP"}` — used by Docker/uptime checks.
 
 ---
 
@@ -145,7 +160,7 @@ Files are served from `/uploads/...`.
 # 1. login
 TOKEN=$(curl -s -X POST localhost:8080/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"phone":"9876543210","pin":"1234"}' | jq -r .token)
+  -d '{"phone":"9876543210","pin":"123456"}' | jq -r .token)
 
 # 2. create a lot
 UUID=$(uuidgen)

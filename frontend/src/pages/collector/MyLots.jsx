@@ -6,7 +6,7 @@ import { useFetch } from '../../hooks/useFetch.js';
 import { useSync } from '../../hooks/useSync.js';
 import { listLots } from '../../services/lots.js';
 import { listMaterials } from '../../services/materials.js';
-import { listPendingLots } from '../../utils/db.js';
+import { listPendingLots, retryPendingLot } from '../../utils/db.js';
 import {
   Badge,
   Card,
@@ -26,7 +26,7 @@ export default function MyLots() {
   const { t } = useTranslation();
   const { data: lots, loading, error, reload } = useFetch(() => listLots(), []);
   const { data: materials } = useFetch(() => listMaterials(), []);
-  const { pending, syncing, online, runSync } = useSync();
+  const { pending, syncing, online, authRequired, runSync, refreshPending } = useSync();
   const [localLots, setLocalLots] = useState([]);
   const [filter, setFilter] = useState('all');
 
@@ -64,9 +64,11 @@ export default function MyLots() {
       estimatedWeightKg: lot.estimatedWeightKg,
       city: lot.city,
       createdAt: lot.createdAt,
-      status: 'OFFLINE',
+      status: lot.status === 'DEAD' ? 'DEAD' : lot.status === 'FAILED' ? 'FAILED' : 'QUEUED',
       photoPath: lot.photoPath,
       lastName: lot.lastError,
+      attempts: lot.attempts || 0,
+      clientUuid: lot.clientUuid,
     })),
     ...(lots || []).map((lot) => ({ ...lot, key: `lot-${lot.id}`, local: false, materialCode: lot.materialNames?.[0] })),
   ];
@@ -97,6 +99,12 @@ export default function MyLots() {
         }
       />
 
+      {authRequired ? (
+        <div className="form-alert warn" style={{ marginBottom: 16 }}>
+          <CloudOff size={16} /> {t('sync.loginRequired')}
+        </div>
+      ) : null}
+
       <div className="row" style={{ marginBottom: 16, gap: 8 }}>
         {FILTERS.map((value) => (
           <button
@@ -112,7 +120,9 @@ export default function MyLots() {
 
       {loading && !lots ? (
         <LoadingBlock label={t('common.loading')} />
-      ) : error ? (
+      ) : error && rows.length === 0 ? (
+        // When queued lots exist, show them instead of a full-page error: the
+        // collector must still see what is waiting to sync.
         <ErrorState message={error.message} onRetry={reload} retryLabel={t('common.retry')} />
       ) : filtered.length === 0 ? (
         <EmptyState
@@ -142,9 +152,12 @@ export default function MyLots() {
                   <div className="list-title">
                     {row.materialName}
                     {row.local ? (
-                      <Badge tone="amber">
-                        <CloudOff size={11} /> {t('common.savedOnPhone')}
-                      </Badge>
+                      <>
+                        <Badge tone="amber">
+                          <CloudOff size={11} /> {t('common.savedOnPhone')}
+                        </Badge>
+                        <StatusBadge status={row.status} />
+                      </>
                     ) : (
                       <StatusBadge status={row.status} />
                     )}
@@ -156,7 +169,23 @@ export default function MyLots() {
                   {row.local && row.lastName ? (
                     <div className="tiny" style={{ color: 'var(--warn)' }}>
                       {row.lastName}
+                      {row.attempts ? ` (${row.attempts})` : ''}
                     </div>
+                  ) : null}
+                  {row.local && (row.status === 'FAILED' || row.status === 'DEAD') ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ paddingLeft: 0 }}
+                      onClick={async () => {
+                        await retryPendingLot(row.clientUuid);
+                        await refreshPending();
+                        loadLocal();
+                        runSync().catch(() => {});
+                      }}
+                    >
+                      <RefreshCw size={13} /> {t('sync.retryNow')}
+                    </button>
                   ) : null}
                 </div>
 

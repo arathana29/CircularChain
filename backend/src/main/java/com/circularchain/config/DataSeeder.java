@@ -30,18 +30,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Idempotent seeding.
+ * Demo seeding.
  *
- * <ul>
- *   <li><b>Always</b>: one administrator account, created from configuration
- *       (never a public registration route).</li>
- *   <li><b>Demo profile only</b>: a demo collector, four recyclers (one still
- *       pending verification) and price records explicitly marked SIMULATED.</li>
- * </ul>
+ * <p>Seeding runs only when BOTH conditions are true:</p>
+ * <ol>
+ *   <li>the explicit {@code demo} Spring profile is active, and</li>
+ *   <li>{@code circularchain.seed.enabled} is true.</li>
+ * </ol>
  *
- * <p>No real market price is invented: demo prices are stored with
- * {@code kind = SIMULATED} and source "CircularChain demo dataset (sample)",
- * and the price-intelligence endpoint excludes them from every range.</p>
+ * <p>Outside the demo profile this runner does nothing and logs why. A
+ * production deployment therefore never creates demo accounts, demo PINs or
+ * simulated prices. Existing accounts are never modified: every seed is a
+ * no-op when the phone number already exists.</p>
+ *
+ * <p>The seeded administrator is marked {@code mustChangePin}, so the first
+ * successful login forces a personal six-digit PIN.</p>
  */
 @Component
 public class DataSeeder implements ApplicationRunner {
@@ -79,14 +82,24 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!properties.getSeed().isEnabled()) {
-            log.info("Seeding disabled (circularchain.seed.enabled=false).");
+        boolean demoProfile = environment.acceptsProfiles(Profiles.of("demo"));
+        if (!demoProfile) {
+            log.info("Seeding skipped: the demo profile is not active. "
+                    + "Demo data can only be created with --spring.profiles.active=demo.");
             return;
         }
-        seedAdmin();
-        if (environment.acceptsProfiles(Profiles.of("demo"))) {
-            seedDemoData();
+        if (!properties.getSeed().isEnabled()) {
+            log.info("Seeding skipped: circularchain.seed.enabled is false.");
+            return;
         }
+        if (!environment.acceptsProfiles(Profiles.of("demo"))) {
+            // Defensive: a future refactor must not bypass the demo gate.
+            log.error("Refusing to seed demo data outside the demo profile.");
+            return;
+        }
+
+        seedAdmin();
+        seedDemoData();
     }
 
     private void seedAdmin() {
@@ -99,9 +112,9 @@ public class DataSeeder implements ApplicationRunner {
         admin.setPinHash(passwordEncoder.encode(properties.getSeed().getAdminPin()));
         admin.setRole(Role.ADMIN);
         admin.setActive(true);
+        admin.setMustChangePin(true);
         accountRepository.save(admin);
-        log.warn("Seeded administrator {} with the configured demo PIN. Change it and JWT_SECRET before deploying.",
-                phone);
+        log.warn("Seeded demo administrator {}. The first login must set a new six-digit PIN.", phone);
     }
 
     private void seedDemoData() {

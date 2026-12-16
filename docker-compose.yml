@@ -1,14 +1,18 @@
-# CircularChain — complete local/production-like stack.
+# CircularChain — local and single-VM stack.
 #
-#   cp .env.example .env      # then set a real JWT_SECRET
+#   cp .env.example .env      # then set a real JWT_SECRET (32+ characters)
 #   docker compose up --build
 #
 #   App:      http://localhost:8081
 #   API:      http://localhost:8080/api/health
-#   Database: localhost:5433 (user circularchain)
+#   Database: 127.0.0.1:5433 (loopback only, never a public interface)
 #
-# The browser talks to nginx on 8081, which proxies /api and /uploads to the
-# backend container, so no CORS configuration is needed in this setup.
+# Production: use docker-compose.prod.yml, which adds the TLS gateway and
+# does not publish the backend or the database.
+#
+# The browser talks to nginx on 8081, which proxies /api to the backend, so no
+# CORS configuration is needed. Photos are served by /api/media with signed,
+# short-lived URLs; /uploads is not public.
 
 services:
   db:
@@ -17,16 +21,25 @@ services:
     environment:
       POSTGRES_DB: circularchain
       POSTGRES_USER: ${DB_USER:-circularchain}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-circularchain}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    # Bound to loopback: the database is reachable from this host only.
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-circularchain} -d circularchain"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   backend:
     build: ./backend
@@ -37,28 +50,92 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/circularchain
       DB_USER: ${DB_USER:-circularchain}
-      DB_PASSWORD: ${DB_PASSWORD:-circularchain}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      # Required: startup fails on a missing, short or known-development secret.
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
-      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-720}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
+      JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-14}
       STORAGE_DIR: /app/uploads
-      SEED_ENABLED: ${SEED_ENABLED:-true}
-      ADMIN_PHONE: ${ADMIN_PHONE:-9000000000}
-      ADMIN_PIN: ${ADMIN_PIN:-4321}
-      DEMO_PIN: ${DEMO_PIN:-1234}
-    ports:
-      - "8080:8080"
+      MEDIA_URL_MINUTES: ${MEDIA_URL_MINUTES:-30}
+      # Seeding needs BOTH the demo profile and SEED_ENABLED=true.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SEED_ENABLED: ${SEED_ENABLED:-false}
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
+      ADMIN_PIN: ${ADMIN_PIN:-}
+      DEMO_PIN: ${DEMO_PIN:-}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://inference:8090}
+      AI_CONNECT_TIMEOUT_MS: ${AI_CONNECT_TIMEOUT_MS:-2000}
+      AI_READ_TIMEOUT_MS: ${AI_READ_TIMEOUT_MS:-8000}
+      AI_MODEL_NAME: ${AI_MODEL_NAME:-mobilenet_v3_small}
+      AI_MODEL_VERSION: ${AI_MODEL_VERSION:-none}
+      PRIVACY_CONSENT_VERSION: ${PRIVACY_CONSENT_VERSION:-2026-01}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-730}
+      MEDIA_RETENTION_DAYS: ${MEDIA_RETENTION_DAYS:-365}
+      DATA_REQUEST_RETENTION_DAYS: ${DATA_REQUEST_RETENTION_DAYS:-365}
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
     volumes:
       - uploads:/app/uploads
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  # Optional CPU inference service. It has no published port and no database
+  # access. Start it with:  docker compose --profile ai up -d --build
+  # Model weights are mounted read-only from ai/inference-service/models.
+  inference:
+    profiles: ["ai"]
+    build: ./ai/inference-service
+    container_name: circularchain-inference
+    environment:
+      MODEL_PATH: /models/model.pt
+      MODEL_METADATA_PATH: /models/metadata.json
+      CONFIDENCE_THRESHOLD: ${AI_CONFIDENCE_THRESHOLD:-0.55}
+      MAX_UPLOAD_BYTES: 5242880
+    volumes:
+      - ./ai/inference-service/models:/models:ro
+    expose:
+      - "8090"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4)\" || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
 
   frontend:
     build: ./frontend
     container_name: circularchain-frontend
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
-      - "8081:80"
+      - "${FRONTEND_PORT:-8081}:8080"
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
 volumes:
   dbdata:

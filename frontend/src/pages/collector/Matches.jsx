@@ -27,6 +27,7 @@ import {
 import StatusBadge from '../../components/StatusBadge.jsx';
 import MaterialIcon from '../../components/MaterialIcon.jsx';
 import { formatMoney, formatNumber, shortId } from '../../utils/format.js';
+import { localizeMatchExplanation } from '../../utils/serverText.js';
 
 export default function Matches() {
   const { t } = useTranslation();
@@ -195,7 +196,7 @@ function LotMatches({ lotId, pending, setPending, busy, setBusy, navigate, push,
                     </span>
                   </div>
                   <p className="small" style={{ marginTop: 10, color: 'var(--text-soft)', maxWidth: '62ch' }}>
-                    {match.explanation}
+                    {localizeMatchExplanation(t, match, index === 0)}
                   </p>
                   <div className="row" style={{ gap: 8, marginTop: 10 }}>
                     <Badge tone={match.quantityCompatible ? 'green' : 'amber'}>

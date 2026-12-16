@@ -15,6 +15,14 @@ circularchain:
   jwt:
     secret: circularchain-test-secret-key-with-at-least-32-bytes
     ttl-minutes: 60
+  auth:
+    # The suite makes many calls from the same address, so every bucket is wide
+    # open. The lockout tests rely on max-failed-attempts, not on the limiter.
+    rate-limit-per-minute: 1000
+    login-attempts-per-account-per-minute: 1000
+    login-rate-limit-per-minute: 1000
+    register-rate-limit-per-minute: 1000
+    pin-change-rate-limit-per-minute: 1000
   seed:
     enabled: false
   storage:

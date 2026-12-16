@@ -1,0 +1,2 @@
+image_id,path,captured_at,device,collector_id,consent_ref,lighting,environment,background,distance,angle,object_count,obscured,condition,material_label,label_source,notes
+F0001,/absolute/path/to/photo.jpg,2026-12-20T10:15:00+05:30,Android model,COLLECTOR-01,CONSENT-0001,indoor-bright,indoor,table,30cm,top,single,none,clean,PCB,collector,example row only

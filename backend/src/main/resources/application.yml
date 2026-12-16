@@ -3,14 +3,19 @@ server:
   error:
     include-message: always
     include-stacktrace: never
+  # Forwarded headers are NOT handled by Tomcat. ClientIpResolver reads them
+  # only when the TCP peer is a configured trusted proxy, so a client cannot
+  # spoof its address. HTTPS redirects are not needed: the app builds relative
+  # URLs only.
+  forward-headers-strategy: none
 
 spring:
   application:
     name: circularchain
   profiles:
-    # "demo" seeds safe demo accounts and clearly-labelled SIMULATED prices.
-    # Override with -Dspring.profiles.active=prod for a clean database.
-    default: demo
+    # Production is the default. Demo data and demo credentials require the
+    # explicit "demo" profile:  --spring.profiles.active=demo
+    default: prod
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/circularchain}
     username: ${DB_USER:circularchain}
@@ -38,28 +43,47 @@ spring:
     default-property-inclusion: non_null
     serialization:
       write-dates-as-timestamps: false
-  web:
-    resources:
-      add-mappings: true
 
 circularchain:
   jwt:
-    # Development-only default. ALWAYS set JWT_SECRET in production (32+ chars).
-    secret: ${JWT_SECRET:circularchain-dev-secret-key-change-me-in-production-2026}
-    ttl-minutes: ${JWT_TTL_MINUTES:720}
+    # No default. Startup fails when JWT_SECRET is missing, blank or a known
+    # development value. Generate one with: openssl rand -base64 48
+    secret: ${JWT_SECRET:}
+    ttl-minutes: ${JWT_TTL_MINUTES:60}
+    # The service refuses a TTL above 60 minutes.
+    max-ttl-minutes: 60
+    refresh-days: ${JWT_REFRESH_DAYS:14}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   auth:
-    max-failed-attempts: 5
-    lockout-minutes: 15
+    max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
+    lockout-minutes: ${AUTH_LOCKOUT_MINUTES:15}
+    # Requests allowed per window, per client address. Each group has its own
+    # bucket, so a login flood cannot block uploads.
+    rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:20}
+    rate-limit-window-seconds: 60
+    login-attempts-per-account-per-minute: 8
+    login-rate-limit-per-minute: ${AUTH_LOGIN_RATE_LIMIT_PER_MINUTE:10}
+    register-rate-limit-per-minute: ${AUTH_REGISTER_RATE_LIMIT_PER_MINUTE:5}
+    pin-change-rate-limit-per-minute: ${AUTH_PIN_RATE_LIMIT_PER_MINUTE:5}
+  upload:
+    rate-limit-per-minute: ${UPLOAD_RATE_LIMIT_PER_MINUTE:20}
+    max-bytes: 5242880
+    max-pixels: 40000000
+    max-dimension: 8000
+    reencode-max-pixels: 3000000
+    quota-bytes-per-account: 524288000
+    # Signed media URLs never live longer than this.
+    max-signed-url-minutes: 60
   pricing:
     primary-window-days: 30
     fallback-window-days: 90
     min-records: 5
-    # Trend is FLAT when |newerAvg - olderAvg| / olderAvg is below this percentage.
     flat-tolerance-percent: 2.0
-    # Offer deviation below this percentage triggers a "below market" warning.
     low-offer-threshold-percent: -7.0
+    # A final price this far from the reference midpoint needs explicit
+    # collector acceptance at handover confirmation.
+    price-deviation-warning-percent: 10.0
   matching:
     cost-per-km: 6.00
     road-factor: 1.3
@@ -71,11 +95,52 @@ circularchain:
     directory: ${STORAGE_DIR:./uploads}
     max-bytes: 5242880
     public-path: /uploads
+    signed-url-minutes: ${MEDIA_URL_MINUTES:30}
+  ai:
+    enabled: ${AI_ENABLED:false}
+    # Internal address of the Python inference service. Never a public URL.
+    service-url: ${AI_SERVICE_URL:}
+    connect-timeout-ms: ${AI_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${AI_READ_TIMEOUT_MS:8000}
+    health-cache-seconds: ${AI_HEALTH_CACHE_SECONDS:30}
+    model-name: ${AI_MODEL_NAME:not-configured}
+    model-version: ${AI_MODEL_VERSION:none}
+    # Predictions at or above this confidence may skip manual review.
+    auto-accept-confidence: 0.95
+    # Predictions below this confidence always need human review.
+    review-confidence-threshold: 0.70
+  privacy:
+    consent-version: ${PRIVACY_CONSENT_VERSION:2026-01}
+    retention-audit-days: ${AUDIT_RETENTION_DAYS:730}
+    retention-media-days: ${MEDIA_RETENTION_DAYS:365}
+    retention-data-request-days: ${DATA_REQUEST_RETENTION_DAYS:365}
+    # An upload that is never attached to a lot is deleted after this many hours.
+    retention-unattached-media-hours: ${UNATTACHED_MEDIA_RETENTION_HOURS:48}
+  proxy:
+    # Empty means: never trust X-Forwarded-For. In the single-VM Docker
+    # deployment set this to the reverse proxy network, for example
+    # 172.16.0.0/12. See docs/DEPLOYMENT.md.
+    trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1,::1}
   seed:
-    enabled: ${SEED_ENABLED:true}
+    # Demo seeding is off unless the demo profile is active AND this is true.
+    enabled: ${SEED_ENABLED:false}
     admin-phone: ${ADMIN_PHONE:9000000000}
-    admin-pin: ${ADMIN_PIN:4321}
-    demo-password: ${DEMO_PIN:1234}
+    admin-pin: ${ADMIN_PIN:432100}
+    demo-password: ${DEMO_PIN:123456}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    db:
+      enabled: true
 
 logging:
   level:
@@ -83,4 +148,4 @@ logging:
     com.circularchain: INFO
     org.hibernate.SQL: WARN
   pattern:
-    console: "%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n"
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{36} - %msg%n"

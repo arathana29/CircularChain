@@ -56,7 +56,40 @@ public final class PriceDtos {
             BigDecimal lowOfferThresholdPercent,
             List<DemoPricePoint> demoSamples,
             String demoNote,
-            String disclaimer
+                        String disclaimer
+    ) {
+    }
+
+    /**
+     * Phase 8D estimate with explicit provenance.
+     *
+     * @param sourceType VERIFIED_TRANSACTIONS, SOURCED_MARKET or INSUFFICIENT_DATA
+     * @param confidence HIGH, MEDIUM, LOW or NONE
+     * @param neverFinalPrice always true: the parties agree the real price
+     */
+    public record PriceEstimateResponse(
+            Long materialId,
+            String materialName,
+            String unit,
+            boolean available,
+            String status,
+            String sourceType,
+            String confidence,
+            BigDecimal lowerPrice,
+            BigDecimal upperPrice,
+            BigDecimal midpoint,
+            int verifiedSampleCount,
+            int sourcedSampleCount,
+            LocalDate lastUpdated,
+            int sourcedWindowDays,
+            BigDecimal lotWeightKg,
+            String explanation,
+            String disclaimer,
+            List<String> provenance,
+            boolean modelPredicted,
+            BigDecimal referenceLowerPrice,
+            BigDecimal referenceUpperPrice,
+            boolean neverFinalPrice
     ) {
     }
 }

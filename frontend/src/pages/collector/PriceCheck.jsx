@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch.js';
 import { listMaterials } from '../../services/materials.js';
-import { getPriceStats } from '../../services/prices.js';
+import { getPriceEstimate, getPriceStats } from '../../services/prices.js';
 import {
   Badge,
   Card,
@@ -24,6 +24,11 @@ import {
 import MaterialIcon from '../../components/MaterialIcon.jsx';
 import PriceChart from '../../components/PriceChart.jsx';
 import { formatDate, formatMoney, formatNumber } from '../../utils/format.js';
+import {
+  localizeMaterialName,
+  localizePriceEstimate,
+  localizePriceStatsMessage,
+} from '../../utils/serverText.js';
 
 function TrendBadge({ trend, percent }) {
   const { t } = useTranslation();
@@ -58,6 +63,7 @@ export default function PriceCheck() {
   const [offerInput, setOfferInput] = useState('');
   const [offerApplied, setOfferApplied] = useState(null);
   const [stats, setStats] = useState(null);
+  const [estimate, setEstimate] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -72,11 +78,15 @@ export default function PriceCheck() {
     setLoading(true);
     setError(null);
     try {
-      const result = await getPriceStats(materialId, {
-        city: cityApplied || undefined,
-        offer: offerApplied ?? undefined,
-      });
+      const [result, meta] = await Promise.all([
+        getPriceStats(materialId, {
+          city: cityApplied || undefined,
+          offer: offerApplied ?? undefined,
+        }),
+        getPriceEstimate(materialId, { city: cityApplied || undefined }).catch(() => null),
+      ]);
       setStats(result);
+      setEstimate(meta);
     } catch (err) {
       setError(err);
     } finally {
@@ -91,6 +101,8 @@ export default function PriceCheck() {
 
   if (materialsLoading) return <LoadingBlock label={t('price.checking')} />;
   if (materialsError) return <ErrorState message={materialsError.message} onRetry={reload} retryLabel={t('common.retry')} />;
+
+  const materialCode = materials?.find((material) => material.id === stats?.materialId)?.code;
 
   return (
     <>
@@ -155,7 +167,9 @@ export default function PriceCheck() {
                       <MaterialIcon code={materials?.find((m) => m.id === materialId)?.code} size={19} />
                     </span>
                     <span>
-                      <div className="card-title">{stats.materialName}</div>
+                      <div className="card-title">
+                        {localizeMaterialName(t, materialCode || stats.materialName)}
+                      </div>
                       <div className="card-sub">
                         {stats.windowDays === 90 ? t('price.windowFallback') : t('price.windowPrimary')} ·{' '}
                         {t('price.samples', { count: stats.sampleCount, days: stats.windowDays })}
@@ -201,7 +215,29 @@ export default function PriceCheck() {
                       </div>
                     </div>
 
-                    <div className="small muted">{stats.message}</div>
+                    <div className="small muted">
+                      {localizePriceStatsMessage(t, stats, materialCode)}
+                    </div>
+
+                    {estimate ? (
+                      <div className="card flat tight" style={{ background: 'var(--surface-2)' }}>
+                        <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                          <span className="small strong">{t('price.provenance')}</span>
+                          <Badge tone={estimate.sourceType === 'VERIFIED_TRANSACTIONS' ? 'green' : 'blue'}>
+                            {estimate.sourceType === 'VERIFIED_TRANSACTIONS'
+                              ? t('price.verifiedTransactions')
+                              : estimate.sourceType === 'SOURCED_MARKET'
+                                ? t('price.sourcedMarket')
+                                : t('price.insufficient')}
+                          </Badge>
+                          <Badge tone="grey">{t('price.confidence')}: {estimate.confidence}</Badge>
+                        </div>
+                        <p className="small" style={{ margin: 0 }}>
+                          {localizePriceEstimate(t, estimate, materialCode)}
+                        </p>
+                        <p className="tiny muted" style={{ marginTop: 6 }}>{t('price.neverFinal')}</p>
+                      </div>
+                    ) : null}
 
                     <div className="row small muted" style={{ gap: 14 }}>
                       <span>
@@ -227,7 +263,7 @@ export default function PriceCheck() {
                       <div>
                         <strong>{t('price.unavailable')}.</strong>{' '}
                         {t('price.unavailableHelp', {
-                          material: stats.materialName,
+                          material: localizeMaterialName(t, materialCode || stats.materialName),
                           days: stats.windowDays,
                         })}
                       </div>
@@ -289,7 +325,7 @@ export default function PriceCheck() {
               </div>
               <Info size={18} className="muted" />
             </div>
-            <div className="small muted">{stats?.disclaimer}</div>
+            <div className="small muted">{t('serverText.priceStats.disclaimer')}</div>
           </Card>
         </div>
 

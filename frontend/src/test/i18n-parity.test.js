@@ -22,4 +22,15 @@ describe('i18n parity', () => {
     expect(missingInTa).toEqual([]);
     expect(missingInEn).toEqual([]);
   });
+
+  it('en and ta use the same interpolation placeholders for every key', () => {
+    const e = flatten(en);
+    const t = flatten(ta);
+    const placeholders = (value) => [...String(value).matchAll(/\{\{(\w+)\}\}/g)]
+      .map((match) => match[1]).sort();
+    const mismatches = Object.keys(e).filter((key) =>
+      placeholders(e[key]).join(',') !== placeholders(t[key]).join(',')
+    );
+    expect(mismatches).toEqual([]);
+  });
 });

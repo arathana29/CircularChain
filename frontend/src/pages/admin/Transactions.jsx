@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Receipt, Package } from 'lucide-react';
+import { AlertTriangle, Receipt, Package, Scale } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch.js';
-import { listFlagged, listLots, listTransactions } from '../../services/admin.js';
+import { listDisputes, listFlagged, listLots, listTransactions } from '../../services/admin.js';
 import {
   Badge,
   Card,
@@ -15,9 +16,14 @@ import { formatDateTime, formatMoney, formatNumber, shortId } from '../../utils/
 
 export default function AdminTransactions() {
   const { t } = useTranslation();
-  const { data: transactions, loading, error, reload } = useFetch(() => listTransactions(), []);
-  const { data: lots } = useFetch(() => listLots(), []);
+  const [txPage, setTxPage] = useState(0);
+  const [lotPage, setLotPage] = useState(0);
+  const { data: transactions, loading, error, reload } = useFetch(() => listTransactions(txPage, 20), [txPage]);
+  const { data: lots } = useFetch(() => listLots(lotPage, 20), [lotPage]);
   const { data: flags } = useFetch(() => listFlagged(), []);
+  const { data: disputes } = useFetch(() => listDisputes(), []);
+  const txRows = transactions?.items || [];
+  const lotRows = lots?.items || [];
 
   if (loading) return <LoadingBlock label={t('common.loading')} />;
   if (error) return <ErrorState message={error.message} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -60,10 +66,10 @@ export default function AdminTransactions() {
             <Receipt size={17} /> {t('admin.transactionsTitle')}
           </span>
         }
-        action={<Badge tone="grey">{transactions?.length || 0}</Badge>}
+        action={<Badge tone="grey">{transactions?.totalItems || 0}</Badge>}
       />
 
-      {transactions?.length ? (
+      {txRows.length ? (
         <>
         <div className="table-wrap" style={{ marginBottom: 24 }}>
           <table className="data">
@@ -80,7 +86,7 @@ export default function AdminTransactions() {
               </tr>
             </thead>
             <tbody>
-              {transactions.map((row) => (
+              {txRows.map((row) => (
                 <tr key={row.handoverId}>
                   <td className="strong small">{shortId(row.lotId)}</td>
                   <td className="small">{row.collectorName}</td>
@@ -96,10 +102,52 @@ export default function AdminTransactions() {
           </table>
         </div>
         <p className="table-scroll-hint">{t('common.tableScroll')}</p>
+        <div className="row" style={{ gap: 8, marginBottom: 24 }}>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={txPage === 0}
+            onClick={() => setTxPage((value) => Math.max(0, value - 1))}>
+            {t('common.previous')}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm"
+            disabled={txPage + 1 >= (transactions?.totalPages || 1)}
+            onClick={() => setTxPage((value) => value + 1)}>
+            {t('common.next')}
+          </button>
+        </div>
         </>
       ) : (
         <p className="small muted">{t('admin.noTransactions')}</p>
       )}
+
+      <Card style={{ marginBottom: 24 }}>
+        <div className="row-between" style={{ marginBottom: 10 }}>
+          <div className="row" style={{ gap: 8 }}>
+            <Scale size={17} style={{ color: 'var(--danger)' }} />
+            <span className="card-title">{t('admin.disputesTitle')}</span>
+          </div>
+          <Badge tone={disputes?.length ? 'red' : 'green'}>{disputes?.length || 0}</Badge>
+        </div>
+        {disputes?.length ? (
+          <div className="list">
+            {disputes.map((dispute) => (
+              <div className="list-row" key={dispute.handoverId}>
+                <div className="list-main">
+                  <div className="list-title small">
+                    {shortId(dispute.lotId)} · {dispute.collectorName} → {dispute.recyclerName}
+                  </div>
+                  <div className="list-sub">
+                    {formatNumber(dispute.actualWeightKg)} kg · {formatMoney(dispute.finalPricePerKg)}/kg ·{' '}
+                    {formatMoney(dispute.totalAmount)} · {formatDateTime(dispute.rejectedAt)}
+                  </div>
+                  {dispute.reason ? <div className="tiny muted">{dispute.reason}</div> : null}
+                </div>
+                <Badge tone="red">{t('status.DISPUTED')}</Badge>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <span className="small muted">{t('admin.disputesEmpty')}</span>
+        )}
+      </Card>
 
       <SectionHead
         title={
@@ -107,7 +155,7 @@ export default function AdminTransactions() {
             <Package size={17} /> {t('nav.myLots')}
           </span>
         }
-        action={<Badge tone="grey">{lots?.length || 0}</Badge>}
+        action={<Badge tone="grey">{lots?.totalItems || 0}</Badge>}
       />
 
       <div className="table-wrap">
@@ -124,7 +172,7 @@ export default function AdminTransactions() {
             </tr>
           </thead>
           <tbody>
-            {(lots || []).map((lot) => (
+            {lotRows.map((lot) => (
               <tr key={lot.id}>
                 <td className="strong small">{shortId(lot.id)}</td>
                 <td className="small">{lot.collectorName}</td>
@@ -137,7 +185,7 @@ export default function AdminTransactions() {
                 <td className="small nowrap">{formatDateTime(lot.createdAt)}</td>
               </tr>
             ))}
-            {!lots?.length ? (
+            {!lotRows.length ? (
               <tr>
                 <td colSpan={7} className="center muted small" style={{ padding: 26 }}>
                   {t('common.noData')}
@@ -148,6 +196,17 @@ export default function AdminTransactions() {
         </table>
       </div>
       <p className="table-scroll-hint">{t('common.tableScroll')}</p>
+      <div className="row" style={{ gap: 8, marginTop: 12 }}>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={lotPage === 0}
+          onClick={() => setLotPage((value) => Math.max(0, value - 1))}>
+          {t('common.previous')}
+        </button>
+        <button type="button" className="btn btn-secondary btn-sm"
+          disabled={lotPage + 1 >= (lots?.totalPages || 1)}
+          onClick={() => setLotPage((value) => value + 1)}>
+          {t('common.next')}
+        </button>
+      </div>
     </>
   );
 }

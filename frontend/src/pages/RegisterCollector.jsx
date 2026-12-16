@@ -24,6 +24,7 @@ export default function RegisterCollector() {
     address: '',
   });
   const [location, setLocation] = useState({ latitude: null, longitude: null, address: '', city: '' });
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +35,8 @@ export default function RegisterCollector() {
     setError(null);
     if (!form.name.trim()) return setError(t('auth.name') + ' ' + t('common.required'));
     if (!/^[6-9]\d{9}$/.test(form.phone)) return setError(t('auth.phoneRule'));
-    if (!/^\d{4}$/.test(form.pin)) return setError(t('auth.pinRule'));
+    if (!/^\d{6}$/.test(form.pin)) return setError(t('changePin.sixDigits'));
+    if (!consent) return setError(t('privacy.mustAccept'));
 
     setBusy(true);
     try {
@@ -49,6 +51,7 @@ export default function RegisterCollector() {
         preferredLanguage: form.preferredLanguage,
         latitude: location.latitude,
         longitude: location.longitude,
+        consentAccepted: consent,
       });
       if (form.preferredLanguage !== i18n.resolvedLanguage) {
         i18n.changeLanguage(form.preferredLanguage);
@@ -115,7 +118,7 @@ export default function RegisterCollector() {
                   type="password"
                   inputMode="numeric"
                   value={form.pin}
-                  maxLength={4}
+                  maxLength={6}
                   onChange={(event) => setForm({ ...form, pin: event.target.value.replace(/\D/g, '') })}
                   style={{ letterSpacing: '0.4em' }}
                   required
@@ -162,6 +165,14 @@ export default function RegisterCollector() {
               <label htmlFor="state">{t('auth.state')}</label>
               <input id="state" className="input" value={form.state} onChange={set('state')} maxLength={120} />
             </div>
+
+            <label className="row small" style={{ gap: 10, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+              <span>
+                {t('privacy.consentPrefix')}{' '}
+                <Link to="/privacy" target="_blank" rel="noreferrer">{t('privacy.noticeTitle')}</Link>.
+              </span>
+            </label>
 
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
               {busy ? <Spinner light /> : <ArrowRight size={18} />}

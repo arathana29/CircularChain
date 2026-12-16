@@ -1,0 +1,27 @@
+# Demo / local development profile.
+#
+#   mvn spring-boot:run -Dspring-boot.run.profiles=demo
+#
+# This profile is the ONLY way to seed demo accounts and demo credentials.
+# It must never be used for a deployed environment. Every value here is a
+# public, intentionally weak demo value.
+spring:
+  config:
+    activate:
+      on-profile: demo
+
+circularchain:
+  jwt:
+    secret: ${JWT_SECRET:demo-only-insecure-secret-key-for-local-development-2026}
+    ttl-minutes: 60
+  seed:
+    enabled: true
+    admin-phone: 9000000000
+    admin-pin: 432100
+    demo-password: 123456
+  storage:
+    directory: ${STORAGE_DIR:./uploads}
+
+logging:
+  level:
+    com.circularchain: DEBUG

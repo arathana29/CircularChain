@@ -1,23 +1,41 @@
 import api, { uploadImage } from '../services/api.js';
-import { listPendingLots, markAttempt, removePendingLot } from './db.js';
+import {
+  isDue,
+  listPendingLots,
+  markAttempt,
+  removePendingLot,
+  updatePendingLot,
+} from './db.js';
+
+/** Raised when the session has expired. Queued lots stay untouched. */
+export class SyncAuthError extends Error {
+  constructor() {
+    super('Please log in again to synchronise your saved lots.');
+    this.name = 'SyncAuthError';
+    this.code = 'AUTH_REQUIRED';
+  }
+}
 
 /**
- * Sends every queued lot to POST /api/lots/sync.
+ * Sends queued lots to POST /api/lots/sync.
  *
- * - The client UUID is generated on the phone and is UNIQUE in PostgreSQL, so
- *   a repeated sync can never create a duplicate lot.
- * - Photos are uploaded first; if that fails the lot is still syncable without
- *   a photo rather than losing the record.
- * - Only lots the backend confirms are removed from IndexedDB.
+ * - The client UUID is UNIQUE in PostgreSQL, so a repeated sync never
+ *   duplicates a lot, even if the response is lost.
+ * - A photo is uploaded first. On success its server path is written back to
+ *   IndexedDB, so the next retry does not upload the same photo again.
+ * - Only lots the server confirms are removed from IndexedDB.
+ * - An expired session throws SyncAuthError and leaves every lot in place.
  */
 export async function syncPendingLots() {
-  const queued = await listPendingLots();
+  const all = await listPendingLots();
+  const now = Date.now();
+  const queued = all.filter((lot) => isDue(lot, now));
+
   if (queued.length === 0) {
-    return { synced: 0, failed: 0, results: [] };
+    return { synced: 0, failed: 0, skipped: all.length, results: [] };
   }
 
   const payload = [];
-  const photoByUuid = new Map();
 
   for (const lot of queued) {
     let photoPath = lot.photoPath || null;
@@ -28,9 +46,11 @@ export async function syncPendingLots() {
         });
         const uploaded = await uploadImage(file);
         photoPath = uploaded.path;
-        photoByUuid.set(lot.clientUuid, uploaded.path);
-      } catch {
-        // Keep the lot; a photo can be added later from the lot detail screen.
+        // Persist the path immediately: a later failure must not orphan the upload.
+        await updatePendingLot(lot.clientUuid, { photoPath });
+      } catch (err) {
+        if (err?.status === 401) throw new SyncAuthError();
+        // Keep the lot and its photo; the photo can be retried next time.
       }
     }
     payload.push({
@@ -49,7 +69,23 @@ export async function syncPendingLots() {
     });
   }
 
-  const response = await api.post('/api/lots/sync', { lots: payload });
+  let response;
+  try {
+    response = await api.post('/api/lots/sync', { lots: payload });
+  } catch (err) {
+    if (err?.status === 401) throw new SyncAuthError();
+    if (err?.code === 'NETWORK' || err?.code === 'TIMEOUT') {
+      for (const lot of queued) {
+        await markAttempt(lot.clientUuid, 'No internet connection. It will retry.');
+      }
+    } else {
+      for (const lot of queued) {
+        await markAttempt(lot.clientUuid, err?.message || 'Sync failed. It will retry.');
+      }
+    }
+    return { synced: 0, failed: queued.length, skipped: all.length - queued.length, results: [] };
+  }
+
   const { results = [], synced = 0, failed = 0 } = response.data;
 
   for (const result of results) {
@@ -60,5 +96,5 @@ export async function syncPendingLots() {
     }
   }
 
-  return { synced, failed, results, photoByUuid };
+  return { synced, failed, skipped: all.length - queued.length, results };
 }

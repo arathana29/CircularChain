@@ -10,12 +10,13 @@ import org.springframework.web.multipart.MultipartFile;
 public interface StorageService {
 
     /**
-     * Validates and stores an image.
+     * Validates, decodes and re-encodes an image, then stores it privately.
      *
-     * @return the stored file's path (relative, web-safe) and public URL
+     * @param ownerAccountId the uploading account, used for the quota
+     * @return the stored file's path (relative, never public)
      */
-    StoredFile storeImage(MultipartFile file, String folder);
+    StoredFile storeImage(MultipartFile file, String folder, Long ownerAccountId);
 
-    record StoredFile(String path, String url, long size, String contentType) {
+    record StoredFile(String path, long size, String contentType, int width, int height, String contentHash) {
     }
 }

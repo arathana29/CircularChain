@@ -5,10 +5,18 @@ const TONES = {
   SYNCED: 'blue',
   MATCHED: 'amber',
   HANDED_OVER: 'terracotta',
+  PENDING_CONFIRMATION: 'amber',
   COMPLETED: 'green',
   REJECTED: 'red',
+  DISPUTED: 'red',
   PENDING: 'amber',
   ACCEPTED: 'green',
+  FAILED: 'red',
+  PAID: 'green',
+  QUEUED: 'amber',
+  DEAD: 'red',
+  SUGGESTED: 'grey',
+  NEEDS_REVIEW: 'amber',
 };
 
 export default function StatusBadge({ status }) {

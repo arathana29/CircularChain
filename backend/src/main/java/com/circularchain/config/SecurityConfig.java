@@ -43,11 +43,32 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(cto -> {
+                        })
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31536000)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/health").permitAll()
+                        // Public authentication entry points only. /api/auth/me is
+                        // authenticated, so an anonymous call returns 401.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/recycler/register",
+                                "/api/auth/refresh",
+                                "/api/auth/logout").permitAll()
+                        .requestMatchers("/api/health", "/actuator/health", "/actuator/health/**",
+                                "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/materials/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/prices/**").permitAll()
-                        .requestMatchers("/uploads/**", "/error").permitAll()
+                        // Media is protected by a short-lived signed URL that the
+                        // media controller verifies itself.
+                        .requestMatchers(HttpMethod.GET, "/api/media/**").permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/ai/status").authenticated()
+                        .requestMatchers("/api/ai/**").hasRole("COLLECTOR")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/recycler/**").hasRole("RECYCLER")
                         .requestMatchers("/api/lots/**", "/api/ledger/**").hasRole("COLLECTOR")
@@ -81,12 +102,12 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(properties.getCors().getAllowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        config.setExposedHeaders(List.of("Authorization"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Request-Id"));
+        config.setExposedHeaders(List.of("Authorization", "X-Request-Id"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
+        source.registerCorsConfiguration("/api/**", config);
         return source;
     }
 }

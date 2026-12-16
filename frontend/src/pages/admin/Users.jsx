@@ -20,8 +20,11 @@ export default function AdminUsers() {
   const { t } = useTranslation();
   const { push } = useToast();
   const { user: currentUser } = useAuth();
-  const { data, loading, error, reload } = useFetch(() => listUsers(), []);
+  const [page, setPage] = useState(0);
+  const { data, loading, error, reload } = useFetch(() => listUsers(page, 20), [page]);
   const [busyId, setBusyId] = useState(null);
+  const rows = data?.items || [];
+  const totalPages = data?.totalPages || 1;
 
   const toggle = async (row) => {
     setBusyId(row.accountId);
@@ -56,7 +59,7 @@ export default function AdminUsers() {
             </tr>
           </thead>
           <tbody>
-            {(data || []).map((row) => (
+            {rows.map((row) => (
               <tr key={row.accountId}>
                 <td>
                   <div className="strong small">{row.name}</div>
@@ -67,7 +70,7 @@ export default function AdminUsers() {
                 </td>
                 <td className="small">{row.city || '—'}</td>
                 <td>
-                  <Badge tone={STATUS_TONE[row.profileStatus] || 'grey'}>{row.profileStatus}</Badge>
+                  <Badge tone={STATUS_TONE[row.approvalStatus] || 'grey'}>{row.approvalStatus}</Badge>
                 </td>
                 <td className="small nowrap">{formatDate(row.createdAt)}</td>
                 <td>
@@ -96,6 +99,31 @@ export default function AdminUsers() {
         </table>
       </div>
       <p className="table-scroll-hint">{t('common.tableScroll')}</p>
+
+      <div className="row-between" style={{ marginTop: 12 }}>
+        <span className="small muted">
+          {t('common.pageOf', { page: page + 1, total: totalPages })} · {data?.totalItems ?? 0}{' '}
+          {t('admin.accounts')}
+        </span>
+        <div className="row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={page === 0}
+            onClick={() => setPage((value) => Math.max(0, value - 1))}
+          >
+            {t('common.previous')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={page + 1 >= totalPages}
+            onClick={() => setPage((value) => value + 1)}
+          >
+            {t('common.next')}
+          </button>
+        </div>
+      </div>
     </>
   );
 }

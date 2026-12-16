@@ -1,9 +1,13 @@
 package com.circularchain.controller;
 
 import com.circularchain.dto.AdminDtos;
+import com.circularchain.dto.AiDtos;
+import com.circularchain.dto.LedgerDtos;
 import com.circularchain.dto.MaterialDtos;
+import com.circularchain.dto.PageResponse;
 import com.circularchain.security.SecurityUtils;
 import com.circularchain.service.AdminService;
+import com.circularchain.service.AiService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,14 +27,30 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AiService aiService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, AiService aiService) {
         this.adminService = adminService;
+        this.aiService = aiService;
     }
 
     @GetMapping("/dashboard")
     public AdminDtos.AdminDashboardResponse dashboard() {
         return adminService.dashboard();
+    }
+
+    /** Phase 8C/8E: stored prediction counts only. No invented accuracy. */
+    @GetMapping("/ai/overview")
+    public AiDtos.AdminAiOverview aiOverview() {
+        return aiService.adminOverview();
+    }
+
+    /** Evaluation-ready rows: prediction beside the human-confirmed material. */
+    @GetMapping("/ai/evaluation")
+    public AiDtos.EvaluationResponse aiEvaluation(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return aiService.evaluation(page, size);
     }
 
     @GetMapping("/recyclers")
@@ -55,8 +75,10 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public List<AdminDtos.AdminUserResponse> users() {
-        return adminService.users();
+    public PageResponse<AdminDtos.AdminUserResponse> users(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return adminService.users(page, size);
     }
 
     @PutMapping("/users/{id}/active")
@@ -94,17 +116,44 @@ public class AdminController {
     }
 
     @GetMapping("/lots")
-    public List<AdminDtos.AdminLotResponse> lots() {
-        return adminService.lots();
+    public PageResponse<AdminDtos.AdminLotResponse> lots(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return adminService.lots(page, size);
+    }
+
+    @GetMapping("/lots/{id}")
+    public AdminDtos.AdminLotContextResponse lotContext(@PathVariable Long id) {
+        return adminService.lotContext(id);
     }
 
     @GetMapping("/transactions")
-    public List<AdminDtos.AdminTransactionResponse> transactions() {
-        return adminService.transactions();
+    public PageResponse<AdminDtos.AdminTransactionResponse> transactions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return adminService.transactions(page, size);
+    }
+
+    @GetMapping("/disputes")
+    public List<AdminDtos.DisputeResponse> disputes() {
+        return adminService.disputes();
     }
 
     @GetMapping("/flagged")
     public List<AdminDtos.ActivityItem> flagged() {
         return adminService.reviewFlagged();
+    }
+
+    @PostMapping("/ledger/adjustment")
+    public ResponseEntity<LedgerDtos.LedgerEntryResponse> adjustLedger(
+            @Valid @RequestBody AdminDtos.LedgerAdjustmentRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.adjustLedger(request));
+    }
+
+    @GetMapping("/audit")
+    public PageResponse<AdminDtos.AuditEventResponse> audit(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return adminService.auditEvents(page, size);
     }
 }

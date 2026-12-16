@@ -99,7 +99,8 @@ class LotServiceTest extends PostgresIntegrationTest {
     private LotDtos.CreateLotRequest request(UUID uuid, BigDecimal weight) {
         return new LotDtos.CreateLotRequest(uuid, pcb.getId(), weight,
                 new BigDecimal("11.016800"), new BigDecimal("76.955800"),
-                "Kuniyamuthur", "Coimbatore", null, "Test lot", null, null);
+                "Kuniyamuthur", "Coimbatore", "Coimbatore", "Tamil Nadu",
+                null, "Test lot", null, null);
     }
 
     @Test
@@ -179,7 +180,7 @@ class LotServiceTest extends PostgresIntegrationTest {
     void matchingWithoutLocationExplainsWhy() {
         LotDtos.CreateLotRequest withoutLocation = new LotDtos.CreateLotRequest(
                 UUID.randomUUID(), pcb.getId(), new BigDecimal("5"),
-                null, null, null, "Coimbatore", null, null, null, null);
+                null, null, null, "Coimbatore", null, null, null, null, null, null);
 
         LotDtos.LotDetail created = lotService.create(withoutLocation, collector.getId());
         MatchDtos.MatchesResponse response = matchingService.matches(created.id(), collector.getId());

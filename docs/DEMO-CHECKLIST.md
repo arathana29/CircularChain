@@ -5,9 +5,9 @@ live demo is an empty price window or a forgotten login.
 
 ## Before you present
 
-- [ ] PostgreSQL running, `circularchain` database healthy.
-- [ ] Backend started (`mvn spring-boot:run`) → `GET /api/health` returns `{"status":"UP"}`.
-- [ ] Frontend started (`npm run dev`) → <http://127.0.0.1:5173> opens.
+- [ ] Stack started: `docker compose --profile ai up --build -d` → <http://localhost:8081> opens.
+- [ ] `GET /api/health` returns `{"status":"UP","database":"UP"}`.
+- [ ] All four services are healthy (`docker compose --profile ai ps`).
 - [ ] A lot you can hand over exists, or create one during the demo (30 seconds).
 - [ ] Browser zoom 100 %, one extra tab with the admin login ready.
 - [ ] Phone/hotspot ready if you want to show offline mode (turn Wi-Fi off, not airplane mode
@@ -16,11 +16,17 @@ live demo is an empty price window or a forgotten login.
 
 ## Demo accounts
 
+These are the demo accounts from the README. All PINs are six digits.
+
 | Role | Phone | PIN |
 | --- | --- | --- |
-| Collector | 9876543210 | 1234 |
-| Recycler | 9876500001 | 1234 |
-| Admin | 9000000000 | 4321 |
+| Collector | 9876543210 | 123456 |
+| Recycler | 9876500001 | 123456 |
+| Admin | 9000000000 | 432100 |
+
+Other seeded demo recyclers use phone `9876500002`, `9876500003` and `9876500004`
+with PIN `123456`. Demo logins appear only in a development build with
+`VITE_SHOW_DEMO_LOGINS=true`.
 
 ---
 
@@ -31,7 +37,7 @@ Open `/`. Point out: problem statement, three-step explanation, "How it works", 
 selector. Switch to **தமிழ்** and back — the whole UI changes instantly.
 
 ### 2. Collector logs in (30 s)
-`9876543210` / `1234` → dashboard. Say out loud: phone + 4-digit PIN, BCrypt hash, JWT.
+`9876543210` / `123456` → dashboard. Say out loud: phone + six-digit PIN, BCrypt hash, JWT.
 Show total earned, active lots, quick actions, recent lots.
 
 ### 3. Price intelligence (1.5 min)
@@ -59,18 +65,24 @@ Read an explanation sentence aloud. Point at a recycler whose minimum quantity i
 **"suitable for pooling"** instead of being rejected.
 
 ### 7. Select and hand over (2 min)
-Select the top recycler → status **Matched**. Log out → log in as recycler `9876500001`.
-**Incoming lots** → the lot is there with photo, weight, collector city. Accept it.
-Open **Confirm handover** → actual weight `12.2`, final price `210`, payment UPI → confirm.
-Point out the single transaction, the row lock, the ledger entry.
+Select the top recycler → status **Matched**. Log out → log in as recycler `9876500001` /
+`123456`.
+**Incoming lots** → the lot is there with photo, weight, collector city. Send an offer, then
+accept it.
+Open **Confirm handover** → actual weight `12.2`, final price `210`, payment mode UPI →
+confirm. The lot waits for the collector to confirm the weight and price.
 
 ### 8. Collector's earnings (1 min)
-Back as collector → **Earnings**: total, pending, ledger rows. Open the lot → **journey
-timeline** SYNCED → MATCHED → HANDED_OVER → COMPLETED with timestamps.
+Back as collector → open the lot → **Confirm weight and price**. The lot becomes
+**Completed** and one ledger entry is written.
+As recycler, **Record payment** (UPI, PAID, reference), then back as collector → **I
+received this payment**. Point out the **Receipt confirmed** badge.
+Open **Earnings**: total, pending, ledger rows. Open the lot → **journey timeline** SYNCED →
+MATCHED → HANDED_OVER → COMPLETED with timestamps.
 Refresh the page — the numbers persist (real database, not local state).
 
 ### 9. Admin (1.5 min)
-Log in `9000000000` / `4321`. Dashboard counters → **Recyclers** → approve a pending one
+Log in `9000000000` / `432100`. Dashboard counters → **Recyclers** → approve a pending one
 (it now becomes eligible for matching) → **Prices** → add a price **marked SOURCED** with a
 source and date → return to Price check and show that the range changed.
 Mention: admin accounts cannot be created by public registration.
@@ -82,7 +94,7 @@ when no voice is available (message instead of silence).
 ### 11. Engineering close (1 min)
 Terminal:
 ```bash
-cd backend && mvn test        # 34 tests, including 10-thread concurrency
+cd backend && mvn test        # full suite, including the 10-thread concurrency test
 ```
 Show `HandoverConcurrencyTest` passing. Then `docker compose config` (or the running stack) and
 the CI badge on GitHub.

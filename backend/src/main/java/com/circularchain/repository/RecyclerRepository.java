@@ -26,4 +26,6 @@ public interface RecyclerRepository extends JpaRepository<Recycler, Long> {
     List<Recycler> findEligibleForMaterial(@Param("materialId") Long materialId);
 
     long countByAuthorizedTrue();
+
+    long countByAuthorizedFalse();
 }

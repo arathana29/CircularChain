@@ -24,6 +24,7 @@ export default function RegisterRecycler() {
     address: '',
     state: '',
   });
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +44,8 @@ export default function RegisterRecycler() {
     if (!form.name.trim()) return setError(t('auth.businessName') + ' ' + t('common.required'));
     if (!/^[6-9]\d{9}$/.test(form.phone)) return setError(t('auth.phoneRule'));
     if (!form.authorizationNo.trim()) return setError(t('auth.authorizationNo') + ' ' + t('common.required'));
-    if (!/^\d{4}$/.test(form.pin)) return setError(t('auth.pinRule'));
+    if (!/^\d{6}$/.test(form.pin)) return setError(t('changePin.sixDigits'));
+    if (!consent) return setError(t('privacy.mustAccept'));
     if (location.latitude == null || location.longitude == null) {
       return setError(t('auth.locationRequired'));
     }
@@ -63,6 +65,7 @@ export default function RegisterRecycler() {
         latitude: location.latitude,
         longitude: location.longitude,
         materialIds: selected,
+        consentAccepted: consent,
       });
       navigate('/recycler', { replace: true });
     } catch (err) {
@@ -146,7 +149,7 @@ export default function RegisterRecycler() {
                   type="password"
                   inputMode="numeric"
                   value={form.pin}
-                  maxLength={4}
+                  maxLength={6}
                   onChange={(event) => setForm({ ...form, pin: event.target.value.replace(/\D/g, '') })}
                   style={{ letterSpacing: '0.4em' }}
                   required
@@ -186,6 +189,14 @@ export default function RegisterRecycler() {
               </div>
               <span className="field-hint">{t('auth.materialsHint')}</span>
             </div>
+
+            <label className="row small" style={{ gap: 10, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+              <span>
+                {t('privacy.consentPrefix')}{' '}
+                <Link to="/privacy" target="_blank" rel="noreferrer">{t('privacy.noticeTitle')}</Link>.
+              </span>
+            </label>
 
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
               {busy ? <Spinner light /> : <ArrowRight size={18} />}

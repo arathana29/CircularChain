@@ -4,6 +4,7 @@ import com.circularchain.config.CircularChainProperties;
 import com.circularchain.dto.AuthDtos;
 import com.circularchain.entity.Account;
 import com.circularchain.entity.Collector;
+import com.circularchain.entity.ConsentRecord;
 import com.circularchain.entity.Material;
 import com.circularchain.entity.Recycler;
 import com.circularchain.entity.RecyclerMaterial;
@@ -11,6 +12,7 @@ import com.circularchain.entity.Role;
 import com.circularchain.exception.ApiException;
 import com.circularchain.repository.AccountRepository;
 import com.circularchain.repository.CollectorRepository;
+import com.circularchain.repository.ConsentRecordRepository;
 import com.circularchain.repository.MaterialRepository;
 import com.circularchain.repository.RecyclerRepository;
 import com.circularchain.security.AccountPrincipal;
@@ -20,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,28 +32,49 @@ public class AuthService {
     private final CollectorRepository collectorRepository;
     private final RecyclerRepository recyclerRepository;
     private final MaterialRepository materialRepository;
+    private final ConsentRecordRepository consentRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final TokenService tokenService;
+    private final RateLimitService rateLimitService;
+    private final AuditService auditService;
+    private final LoginAttemptService loginAttemptService;
     private final CircularChainProperties properties;
 
     public AuthService(AccountRepository accountRepository,
                        CollectorRepository collectorRepository,
                        RecyclerRepository recyclerRepository,
                        MaterialRepository materialRepository,
+                       ConsentRecordRepository consentRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
+                       TokenService tokenService,
+                       RateLimitService rateLimitService,
+                       AuditService auditService,
+                       LoginAttemptService loginAttemptService,
                        CircularChainProperties properties) {
         this.accountRepository = accountRepository;
         this.collectorRepository = collectorRepository;
         this.recyclerRepository = recyclerRepository;
         this.materialRepository = materialRepository;
+        this.consentRepository = consentRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.tokenService = tokenService;
+        this.rateLimitService = rateLimitService;
+        this.auditService = auditService;
+        this.loginAttemptService = loginAttemptService;
         this.properties = properties;
     }
 
+    // ------------------------------------------------------------------
+    // registration
+    // ------------------------------------------------------------------
+
     @Transactional
-    public AuthDtos.AuthResponse registerCollector(AuthDtos.RegisterCollectorRequest request) {
+    public AuthDtos.AuthResponse registerCollector(AuthDtos.RegisterCollectorRequest request,
+                                                    String userAgent) {
+        requireConsent(request.consentAccepted());
         String phone = normalisePhone(request.phone());
         if (accountRepository.existsByPhone(phone)) {
             throw ApiException.conflict("An account with this phone number already exists. Please log in.");
@@ -75,13 +97,20 @@ public class AuthService {
         account.setPinHash(passwordEncoder.encode(request.pin()));
         account.setRole(Role.COLLECTOR);
         account.setCollector(collector);
+        account.setPinChangedAt(Instant.now());
         account = accountRepository.save(account);
 
-        return buildResponse(account);
+        recordConsent(account.getId(), request.preferredLanguage());
+        auditService.record("ACCOUNT_REGISTERED", phone, Role.COLLECTOR.name(),
+                "account", account.getId(), "role=COLLECTOR");
+
+        return buildResponse(account, userAgent);
     }
 
     @Transactional
-    public AuthDtos.AuthResponse registerRecycler(AuthDtos.RegisterRecyclerRequest request) {
+    public AuthDtos.AuthResponse registerRecycler(AuthDtos.RegisterRecyclerRequest request,
+                                                  String userAgent) {
+        requireConsent(request.consentAccepted());
         String phone = normalisePhone(request.phone());
         if (accountRepository.existsByPhone(phone)) {
             throw ApiException.conflict("An account with this phone number already exists. Please log in.");
@@ -121,58 +150,185 @@ public class AuthService {
         account.setPinHash(passwordEncoder.encode(request.pin()));
         account.setRole(Role.RECYCLER);
         account.setRecycler(recycler);
+        account.setPinChangedAt(Instant.now());
         account = accountRepository.save(account);
 
-        return buildResponse(account);
+        recordConsent(account.getId(), "en");
+        auditService.record("ACCOUNT_REGISTERED", phone, Role.RECYCLER.name(),
+                "account", account.getId(), "role=RECYCLER");
+
+        return buildResponse(account, userAgent);
     }
 
-    /**
-     * Phone + PIN login with temporary lockout after repeated failures.
-     * The account row is updated in this transaction, so failed attempts are
-     * never lost.
-     */
-    @Transactional
-    public AuthDtos.AuthResponse login(AuthDtos.LoginRequest request) {
-        String phone = normalisePhone(request.phone());
-        Account account = accountRepository.findByPhone(phone)
-                .orElseThrow(() -> ApiException.unauthorized("Phone number or PIN is incorrect."));
+    // ------------------------------------------------------------------
+    // login
+    // ------------------------------------------------------------------
 
+    /**
+     * Phone + PIN login.
+     *
+     * <p>Three layers protect the PIN: a per-account sliding-window limit, the
+     * stored failed-attempt counter with a temporary lockout, and one generic
+     * error message that never reveals whether the phone number exists.</p>
+     *
+     * <p>This method is deliberately NOT transactional. The failed-attempt
+     * counter is written by {@link LoginAttemptService} in its own committed
+     * transaction, so the exception that rejects the login cannot roll the
+     * counter back. The counter update also takes a row lock, so parallel
+     * attempts are counted one at a time.</p>
+     */
+    public AuthDtos.AuthResponse login(AuthDtos.LoginRequest request, String userAgent) {
+        String phone = normalisePhone(request.phone());
+
+        rateLimitService.check("login-account:" + phone,
+                properties.getAuth().getLoginAttemptsPerAccountPerMinute(),
+                properties.getAuth().getRateLimitWindowSeconds());
+
+        Account account = accountRepository.findByPhone(phone).orElse(null);
+        if (account == null) {
+            auditService.record("LOGIN_FAILED", phone, null, "account", null, "reason=unknown_account");
+            throw ApiException.unauthorized("Phone number or PIN is incorrect.");
+        }
+        if (account.isAnonymised()) {
+            auditService.record("LOGIN_FAILED", phone, account.getRole().name(), "account",
+                    account.getId(), "reason=anonymised");
+            throw ApiException.unauthorized("Phone number or PIN is incorrect.");
+        }
         if (!account.isActive()) {
+            auditService.record("LOGIN_FAILED", phone, account.getRole().name(), "account",
+                    account.getId(), "reason=inactive");
             throw ApiException.forbidden("This account has been deactivated. Please contact support.");
         }
         if (account.isLocked()) {
-            throw ApiException.tooManyRequests(
-                    "Too many incorrect attempts. Please try again after "
-                            + account.getLockedUntil() + ".");
+            auditService.record("ACCOUNT_LOCKED", phone, account.getRole().name(), "account",
+                    account.getId(), "reason=locked_out");
+            throw lockedOut(account.getLockedUntil());
         }
         if (!passwordEncoder.matches(request.pin(), account.getPinHash())) {
-            int attempts = account.getFailedAttempts() + 1;
-            account.setFailedAttempts(attempts);
-            if (attempts >= properties.getAuth().getMaxFailedAttempts()) {
-                account.setLockedUntil(Instant.now().plus(
-                        properties.getAuth().getLockoutMinutes(), ChronoUnit.MINUTES));
-                account.setFailedAttempts(0);
+            LoginAttemptService.AttemptResult result =
+                    loginAttemptService.registerFailure(account.getId());
+            switch (result.outcome()) {
+                case LOCKED_NOW -> {
+                    auditService.record("ACCOUNT_LOCKOUT", phone, account.getRole().name(), "account",
+                            account.getId(), "attempts=" + result.attempts());
+                    throw lockedOut(result.lockedUntil());
+                }
+                case ALREADY_LOCKED -> {
+                    auditService.record("ACCOUNT_LOCKED", phone, account.getRole().name(), "account",
+                            account.getId(), "reason=locked_out");
+                    throw lockedOut(result.lockedUntil());
+                }
+                default -> {
+                    auditService.record("LOGIN_FAILED", phone, account.getRole().name(), "account",
+                            account.getId(), "reason=wrong_pin");
+                    throw ApiException.unauthorized("Phone number or PIN is incorrect.");
+                }
             }
-            accountRepository.save(account);
-            throw ApiException.unauthorized("Phone number or PIN is incorrect.");
         }
 
+        // A legacy four-digit PIN is accepted once, then must be replaced.
+        boolean legacyFourDigitPin = request.pin().length() == 4;
+        loginAttemptService.registerSuccess(account.getId(), legacyFourDigitPin);
+        if (legacyFourDigitPin) {
+            // Keep the response object in step with the committed database state.
+            account.setMustChangePin(true);
+        }
         account.setFailedAttempts(0);
         account.setLockedUntil(null);
-        accountRepository.save(account);
-        return buildResponse(account);
+        rateLimitService.clear("login-account:" + phone);
+
+        auditService.record("LOGIN_SUCCESS", phone, account.getRole().name(), "account",
+                account.getId(), null);
+
+        return buildResponse(account, userAgent);
     }
+
+    private ApiException lockedOut(Instant lockedUntil) {
+        String detail = lockedUntil == null ? "in " + properties.getAuth().getLockoutMinutes() + " minutes"
+                : "after " + lockedUntil + " UTC";
+        return ApiException.tooManyRequests(
+                "Too many incorrect attempts. Please try again " + detail + ".");
+    }
+
+    // ------------------------------------------------------------------
+    // session management
+    // ------------------------------------------------------------------
+
+    @Transactional
+    public AuthDtos.AuthResponse refresh(String refreshToken, String userAgent) {
+        Account account = tokenService.rotate(refreshToken);
+        return buildResponse(account, userAgent);
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        tokenService.revoke(refreshToken);
+        auditService.record("LOGOUT", null, null, "session", null, null);
+    }
+
+    @Transactional
+    public void logoutAll(AccountPrincipal principal) {
+        Account account = accountRepository.findById(principal.accountId())
+                .orElseThrow(() -> ApiException.unauthorized("Your session is no longer valid."));
+        account.revokeTokens();
+        accountRepository.save(account);
+        tokenService.revokeAll(account.getId());
+        auditService.record("LOGOUT_ALL", "account", account.getId(), null);
+    }
+
+    /**
+     * Changes the PIN. The current PIN is required, all old tokens are revoked
+     * and a fresh session is returned so the caller stays logged in.
+     */
+    @Transactional
+    public AuthDtos.AuthResponse changePin(AccountPrincipal principal,
+                                           AuthDtos.ChangePinRequest request,
+                                           String userAgent) {
+        if (principal == null) {
+            throw ApiException.unauthorized("Please log in to continue.");
+        }
+        Account account = accountRepository.findById(principal.accountId())
+                .orElseThrow(() -> ApiException.unauthorized("Your session is no longer valid."));
+
+        if (!passwordEncoder.matches(request.currentPin(), account.getPinHash())) {
+            auditService.record("PIN_CHANGE_FAILED", "account", account.getId(), null);
+            throw ApiException.unauthorized("Your current PIN is incorrect.");
+        }
+        if (request.currentPin().equals(request.newPin())) {
+            throw ApiException.badRequest("Please choose a PIN you have not used before.");
+        }
+
+        account.setPinHash(passwordEncoder.encode(request.newPin()));
+        account.setMustChangePin(false);
+        account.setPinChangedAt(Instant.now());
+        account.setFailedAttempts(0);
+        account.setLockedUntil(null);
+        account.revokeTokens();
+        accountRepository.save(account);
+        tokenService.revokeAll(account.getId());
+
+        auditService.record("PIN_CHANGED", "account", account.getId(), null);
+        return buildResponse(account, userAgent);
+    }
+
+    // ------------------------------------------------------------------
+    // profile
+    // ------------------------------------------------------------------
 
     @Transactional(readOnly = true)
     public AuthDtos.MeResponse me(AccountPrincipal principal) {
+        if (principal == null) {
+            throw ApiException.unauthorized("Please log in to continue.");
+        }
         Account account = accountRepository.findById(principal.accountId())
                 .orElseThrow(() -> ApiException.unauthorized("Your session is no longer valid."));
         return toMe(account);
     }
 
-    public AuthDtos.AuthResponse buildResponse(Account account) {
+    public AuthDtos.AuthResponse buildResponse(Account account, String userAgent) {
         String token = jwtService.generate(account);
-        return new AuthDtos.AuthResponse(token, jwtService.ttlSeconds(), toMe(account));
+        String refreshToken = tokenService.issue(account, userAgent);
+        return new AuthDtos.AuthResponse(token, jwtService.ttlSeconds(), refreshToken, toMe(account));
     }
 
     public AuthDtos.MeResponse toMe(Account account) {
@@ -187,7 +343,28 @@ public class AuthService {
                 account.getCollector() == null ? null : account.getCollector().getId(),
                 account.getRecycler() == null ? null : account.getRecycler().getId(),
                 account.getRecycler() == null || account.getRecycler().isAuthorized(),
-                account.getCollector() == null ? "en" : account.getCollector().getPreferredLanguage());
+                account.getCollector() == null ? "en" : account.getCollector().getPreferredLanguage(),
+                account.isMustChangePin());
+    }
+
+    // ------------------------------------------------------------------
+    // helpers
+    // ------------------------------------------------------------------
+
+    private void requireConsent(Boolean accepted) {
+        if (!Boolean.TRUE.equals(accepted)) {
+            throw ApiException.badRequest("Please accept the privacy notice to create an account.");
+        }
+    }
+
+    private void recordConsent(Long accountId, String locale) {
+        ConsentRecord consent = new ConsentRecord();
+        consent.setAccountId(accountId);
+        consent.setConsentType("PRIVACY_NOTICE");
+        consent.setVersion(properties.getPrivacy().getConsentVersion());
+        consent.setAccepted(true);
+        consent.setLocale(locale == null ? "en" : locale);
+        consentRepository.save(consent);
     }
 
     public static String normalisePhone(String phone) {

@@ -20,7 +20,13 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Immutable record of a verified physical handover. */
+/**
+ * Record of a physical handover.
+ *
+ * <p>Created by the recycler with the final weight and price. The lot is not
+ * complete at that point: the collector must confirm the same numbers. Only
+ * then does the status become COMPLETED and the ledger earning exist.</p>
+ */
 @Entity
 @Table(name = "handover")
 @Getter
@@ -53,16 +59,57 @@ public class Handover {
     @Column(name = "payment_mode", nullable = false, length = 20)
     private PaymentMode paymentMode;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 30)
+    private HandoverStatus status = HandoverStatus.PENDING_CONFIRMATION;
+
+    /** Phone of the recycler who submitted the final numbers. */
     @Column(name = "confirmed_by", nullable = false, length = 15)
     private String confirmedBy;
 
     @Column(name = "confirmed_at", nullable = false)
     private Instant confirmedAt;
 
+    @Column(name = "submitted_by", length = 15)
+    private String submittedBy;
+
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+
+    @Column(name = "collector_confirmed_by", length = 15)
+    private String collectorConfirmedBy;
+
+    @Column(name = "collector_confirmed_at")
+    private Instant collectorConfirmedAt;
+
+    @Column(name = "collector_rejected_at")
+    private Instant collectorRejectedAt;
+
+    @Column(name = "collector_reject_reason", length = 300)
+    private String collectorRejectReason;
+
+    /** Signed deviation from the reference price at submission time. */
+    @Column(name = "price_deviation_percent", precision = 8, scale = 2)
+    private BigDecimal priceDeviationPercent;
+
+    @Column(name = "note", length = 300)
+    private String note;
+
+    /** True for handovers completed under the old single-sided flow. */
+    @Column(name = "legacy", nullable = false)
+    private boolean legacy = false;
+
     @PrePersist
     void onCreate() {
+        Instant now = Instant.now();
         if (confirmedAt == null) {
-            confirmedAt = Instant.now();
+            confirmedAt = now;
+        }
+        if (submittedAt == null) {
+            submittedAt = now;
+        }
+        if (submittedBy == null) {
+            submittedBy = confirmedBy;
         }
     }
 }

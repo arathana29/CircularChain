@@ -65,6 +65,13 @@ public class Lot {
     @Column(name = "city", length = 120)
     private String city;
 
+    /** Structured geography. Optional: the free-text city stays authoritative for old records. */
+    @Column(name = "district", length = 120)
+    private String district;
+
+    @Column(name = "state", length = 120)
+    private String state;
+
     @Column(name = "photo_path", length = 300)
     private String photoPath;
 
@@ -74,6 +81,10 @@ public class Lot {
 
     @Column(name = "notes", length = 500)
     private String notes;
+
+    /** Incremented on each collector edit to reject stale overwrite attempts. */
+    @Column(name = "edit_version", nullable = false)
+    private int editVersion = 0;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

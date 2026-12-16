@@ -29,7 +29,8 @@ public final class RecyclerDtos {
             String collectorPhone,
             Instant createdAt,
             boolean selectedForThisRecycler,
-            LotDtos.OfferView myOffer
+            LotDtos.OfferView myOffer,
+            LotDtos.HandoverView handover
     ) {
     }
 
@@ -46,7 +47,8 @@ public final class RecyclerDtos {
     ) {
     }
 
-    public record ConfirmHandoverRequest(
+    /** Step one of the two-sided handover: the recycler states the final numbers. */
+    public record SubmitHandoverRequest(
             @NotNull(message = "Actual weight is required")
             @DecimalMin(value = "0.01", message = "Weight must be greater than zero")
             BigDecimal actualWeightKg,
@@ -66,13 +68,17 @@ public final class RecyclerDtos {
             Long handoverId,
             Long lotId,
             String lotStatus,
+            String handoverStatus,
             BigDecimal actualWeightKg,
             BigDecimal finalPricePerKg,
             BigDecimal totalAmount,
             String paymentMode,
             BigDecimal newReliability,
             Long ledgerEntryId,
-            Instant confirmedAt
+            BigDecimal priceDeviationPercent,
+            String priceWarning,
+            boolean collectorConfirmationRequired,
+            Instant submittedAt
     ) {
     }
 
@@ -105,6 +111,25 @@ public final class RecyclerDtos {
             String code,
             String name,
             BigDecimal pricePerKg
+    ) {
+    }
+
+    /** One handover from the authenticated recycler's own history. */
+    public record RecyclerTransactionResponse(
+            Long handoverId,
+            Long lotId,
+            String lotStatus,
+            String collectorName,
+            String materialNames,
+            BigDecimal actualWeightKg,
+            BigDecimal finalPricePerKg,
+            BigDecimal totalAmount,
+            String paymentMode,
+            String handoverStatus,
+            Instant submittedAt,
+            Instant confirmedAt,
+            Instant collectorConfirmedAt,
+            PaymentDtos.PaymentView payment
     ) {
     }
 
