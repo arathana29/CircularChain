@@ -151,7 +151,7 @@ export default function AppLayout() {
           </span>
         </NavLink>
 
-        <nav className="nav-group" aria-label="Main">
+        <nav className="nav-group" aria-label={t('common.mainNav')}>
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -182,7 +182,7 @@ export default function AppLayout() {
             <span className="avatar">{initials(user?.name)}</span>
             <span className="user-meta">
               <span className="user-name">{user?.name}</span>
-              <span className="user-role">{t(`auth.${user?.role === 'ADMIN' ? 'collector' : user?.role?.toLowerCase()}`)}</span>
+              <span className="user-role">{t(`auth.${user?.role?.toLowerCase()}`)}</span>
             </span>
             <button type="button" className="icon-btn" onClick={handleLogout} aria-label={t('common.signOut')} title={t('common.signOut')}>
               <LogOut size={16} />
@@ -208,7 +208,7 @@ export default function AppLayout() {
 
       <div className="main">
         <header className="topbar">
-          <button type="button" className="icon-btn sidebar-toggle" onClick={() => setMenuOpen(true)} aria-label="Menu">
+          <button type="button" className="icon-btn sidebar-toggle" onClick={() => setMenuOpen(true)} aria-label={t('common.menu')}>
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
           <h1>{titleKey ? t(titleKey) : t('common.appName')}</h1>
@@ -240,7 +240,7 @@ export default function AppLayout() {
         </main>
 
         {user?.role === 'COLLECTOR' || user?.role === 'RECYCLER' || user?.role === 'ADMIN' ? (
-          <nav className="mobile-nav" aria-label="Quick navigation">
+          <nav className="mobile-nav" aria-label={t('common.quickNav')}>
             {(user?.role === 'COLLECTOR'
               ? MOBILE_COLLECTOR
               : user?.role === 'RECYCLER'

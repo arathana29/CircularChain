@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext.jsx';
 import { LoadingBlock } from '../components/ui.jsx';
 
@@ -9,11 +10,12 @@ const HOME = {
 };
 
 export default function ProtectedRoute({ role, children }) {
+  const { t } = useTranslation();
   const { user, token, booting } = useAuth();
   const location = useLocation();
 
   if (booting) {
-    return <LoadingBlock label="Checking your session…" />;
+    return <LoadingBlock label={t('auth.checkingSession')} />;
   }
   if (!token || !user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

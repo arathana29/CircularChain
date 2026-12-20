@@ -1,5 +1,9 @@
 # CircularChain — Day 3: Missing Screens, Workflow Completion and Regression Protection
 
+> **Later status (Day 6):** collector lot editing listed as not implemented here was added in
+> Day 4. The ledger adjustment status rule remains unchanged. Tamil native review is still
+> pending. See `docs/DAY-6-REPORT.md` for current verified status.
+
 Date: 16 December 2026.  
 Scope: inspect the existing Day 2 system, add focused regression tests, implement safe Admin and Recycler screens, improve incoming-lot discovery, and verify all layers. No Day 1/2 working feature was rebuilt. No database reset, truncation or Flyway edit was performed.
 

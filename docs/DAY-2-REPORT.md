@@ -1,5 +1,10 @@
 # CircularChain — Day 2: Core Feature Completeness Report
 
+> **Later status (Day 6):** this is a historical report. Items listed as incomplete here were
+> added later: collector lot editing (Day 4), recycler search/filter/sort and history (Day 3),
+> admin audit page and ledger adjustment form (Day 3). See `docs/DAY-6-REPORT.md` for current
+> verified status.
+
 Date: 15 December 2026.  
 Scope: inspect Collector, Recycler and Admin business workflows, fix genuine backend defects, run tests, and record honest status. No Day 1 feature was rebuilt. No database reset or migration edit was performed.
 

@@ -63,7 +63,7 @@ export default function ChangePin() {
 
               <Field label={t('changePin.current')}>
                 <input
-                  className="input"
+                  className="input pin-input"
                   type="password"
                   inputMode="numeric"
                   autoComplete="current-password"
@@ -77,7 +77,7 @@ export default function ChangePin() {
 
               <Field label={t('changePin.new')} hint={t('changePin.newHint')}>
                 <input
-                  className="input"
+                  className="input pin-input"
                   type="password"
                   inputMode="numeric"
                   autoComplete="new-password"
@@ -91,7 +91,7 @@ export default function ChangePin() {
 
               <Field label={t('changePin.confirm')}>
                 <input
-                  className="input"
+                  className="input pin-input"
                   type="password"
                   inputMode="numeric"
                   autoComplete="new-password"

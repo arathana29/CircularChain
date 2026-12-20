@@ -12,11 +12,21 @@ function uniquePhone() {
   return '9' + String(Date.now() % 1_000_000_000).padStart(9, '0');
 }
 
+function fieldControl(scope, page, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return scope
+    .locator('.field')
+    .filter({ has: page.locator('label', { hasText: new RegExp(`^\\s*${escaped}\\s*$`) }) })
+    .locator('input, textarea, select')
+    .first();
+}
+
 const state = {};
 
 test.describe.configure({ mode: 'serial' });
 
 test('register isolated collector and recycler, then admin approves the recycler', async ({ page, request }) => {
+  const pageErrors = monitorPageErrors(page);
   state.collectorPhone = uniquePhone();
   await page.goto('/register/collector');
   await page.locator('#name').fill('E2E Collector');
@@ -57,6 +67,7 @@ test('register isolated collector and recycler, then admin approves the recycler
   await expect(row).toBeVisible();
   await row.getByRole('button', { name: 'Approve' }).click();
   await expect(row.getByText('Verified')).toBeVisible();
+  state.adminSession = await captureSession(page);
   await logout(page);
 
   // Give the fresh recycler buying prices so it is eligible in matching.
@@ -74,6 +85,7 @@ test('register isolated collector and recycler, then admin approves the recycler
     },
   });
   expect(updated.ok()).toBeTruthy();
+  expect(pageErrors).toEqual([]);
 });
 
 test('collector creates a lot with photo preview, confirms the AI suggestion and corrects the material', async ({ page, request }) => {
@@ -173,10 +185,32 @@ test('collector creates a lot with photo preview, confirms the AI suggestion and
   await expect(page.getByText(state.recyclerName).first()).toBeVisible();
   await expect(page.getByText('Editing is locked for this lot.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Edit lot' })).toHaveCount(0);
+
+  // Cancel the selection through the UI. The lot returns to Ready, but editing
+  // stays locked because a non-SYNCED journey event now exists.
+  await page.getByRole('button', { name: 'Choose this recycler — Change' }).click();
+  const changeDialog = page.getByRole('dialog');
+  await expect(changeDialog).toBeVisible();
+  await changeDialog.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page).toHaveURL(new RegExp(`/collector/matches/${state.lotId}$`));
+  await page.goto(`/collector/lots/${state.lotId}`);
+  await expect(page.locator('.page-head').getByText('Ready')).toBeVisible();
+  await expect(page.getByText('Editing is locked for this lot.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit lot' })).toHaveCount(0);
+
+  // Select the same recycler again so the rest of the workflow can continue.
+  await page.getByRole('main').getByRole('link', { name: 'Find recycler' }).click();
+  const cardAgain = page.locator('.card').filter({ hasText: state.recyclerName }).first();
+  await expect(cardAgain).toBeVisible();
+  await cardAgain.getByRole('button', { name: 'Choose this recycler' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Yes, choose/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/collector/lots/${state.lotId}$`));
+  await expect(page.locator('.page-head').getByText('Recycler selected')).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
 
 test('recycler makes an offer, accepts the lot and submits the handover', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page);
   await useSession(page, state.recyclerSession);
   await page.goto('/recycler/lots');
   const card = page.locator('.card').filter({ hasText: 'Cable' }).first();
@@ -204,18 +238,22 @@ test('recycler makes an offer, accepts the lot and submits the handover', async 
   await dialog.getByRole('button', { name: 'Confirm and create ledger entry' }).click();
   await expect(page).toHaveURL(/\/recycler\/lots$/);
   await expect(page.locator('.card').filter({ hasText: 'Cable' }).first().getByText('Waiting for collector')).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test('collector confirms the handover weights and price', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page);
   await useSession(page, state.collectorSession);
   await page.goto(`/collector/lots/${state.lotId}`);
   await page.getByRole('button', { name: 'Confirm weight and price' }).click();
   await expect(page.getByText('You confirmed the handover. The earning is now recorded.')).toBeVisible();
   await expect(page.getByText('Completed').first()).toBeVisible();
   await expect(page.getByText('No payment has been recorded yet.')).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test('recycler records the payment', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page);
   await useSession(page, state.recyclerSession);
   await page.goto('/recycler/lots');
   const card = page.locator('.card').filter({ hasText: 'Cable' }).first();
@@ -229,9 +267,11 @@ test('recycler records the payment', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Payment status: Paid')).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test('collector confirms the payment receipt and sees the earning', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page);
   await useSession(page, state.collectorSession);
   await page.goto(`/collector/lots/${state.lotId}`);
   await page.getByRole('button', { name: 'I received this payment' }).click();
@@ -244,9 +284,18 @@ test('collector confirms the payment receipt and sees the earning', async ({ pag
   await page.goto('/collector/earnings');
   await expect(page.getByText(/3,200/).first()).toBeVisible();
   await expect(page.getByText('Cable').first()).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test('offline: lot is stored in IndexedDB, survives a failed sync, then syncs once', async ({ page, context, request }) => {
+  const pageErrors = monitorPageErrors(page, {
+    allow: [
+      /ERR_INTERNET_DISCONNECTED/,
+      /net::ERR_FAILED/,
+      /http 500 \((xhr|fetch)\): \/api\/lots\/sync/,
+      /status of 500/,
+    ],
+  });
   await useSession(page, state.collectorSession);
   await page.goto('/collector/new-lot');
   await expect(page.getByText('1. What material is it?')).toBeVisible();
@@ -274,6 +323,8 @@ test('offline: lot is stored in IndexedDB, survives a failed sync, then syncs on
 
   await page.locator('button.material-option', { hasText: 'Cable' }).click();
   await page.locator('#weight').fill('7');
+  await page.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(page.getByText('Location captured')).toBeVisible();
   await page.locator('#loc-city').fill('Offline Test City');
   await page.getByRole('button', { name: 'Save lot' }).click();
   await expect(page).toHaveURL(/\/collector\/lots$/);
@@ -349,6 +400,7 @@ test('offline: lot is stored in IndexedDB, survives a failed sync, then syncs on
   const synced = (await serverLots()).filter((lot) => lot.city === 'Offline Test City');
   expect(synced).toHaveLength(1);
   expect(Number(synced[0].estimatedWeightKg)).toBe(7);
+  state.offlineLotId = synced[0].id;
 
   // Replaying the same clientUuid must not create a second lot.
   const replay = await request.post('/api/lots/sync', {
@@ -357,6 +409,121 @@ test('offline: lot is stored in IndexedDB, survives a failed sync, then syncs on
   });
   expect(replay.ok()).toBeTruthy();
   expect((await serverLots()).filter((lot) => lot.city === 'Offline Test City')).toHaveLength(1);
+  expect(pageErrors).toEqual([]);
+});
+
+test('recycler rejects a lot, collector re-selects, then collector rejects handover numbers', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page);
+  await useSession(page, state.collectorSession);
+  await page.goto(`/collector/matches/${state.offlineLotId}`);
+  const card = page.locator('.card').filter({ hasText: state.recyclerName }).first();
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Choose this recycler' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Yes, choose/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/collector/lots/${state.offlineLotId}$`));
+  await expect(page.locator('.page-head').getByText('Recycler selected')).toBeVisible();
+
+  // Recycler rejects the lot with an optional reason.
+  await useSession(page, state.recyclerSession);
+  await page.goto('/recycler/lots');
+  const incomingCard = page.locator('.card').filter({ hasText: 'Offline Test City' }).first();
+  await expect(incomingCard).toBeVisible();
+  await incomingCard.getByRole('button', { name: 'Reject' }).click();
+  const rejectDialog = page.getByRole('dialog');
+  await expect(rejectDialog).toBeVisible();
+  await fieldControl(rejectDialog, page, 'Reason (optional)').fill('E2E recycler cannot take this lot');
+  await rejectDialog.getByRole('button', { name: 'Yes, reject' }).click();
+  await expect(rejectDialog).toBeHidden();
+  await expect(page.locator('.card').filter({ hasText: 'Offline Test City' })).toHaveCount(0);
+
+  // Collector sees the rejection and can choose again.
+  await useSession(page, state.collectorSession);
+  await page.goto(`/collector/lots/${state.offlineLotId}`);
+  await expect(page.locator('.page-head').getByText('Rejected', { exact: true })).toBeVisible();
+  await expect(page.getByText(/E2E recycler cannot take this lot/).first()).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Find recycler' }).click();
+  const cardAgain = page.locator('.card').filter({ hasText: state.recyclerName }).first();
+  await expect(cardAgain).toBeVisible();
+  await cardAgain.getByRole('button', { name: 'Choose this recycler' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Yes, choose/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/collector/lots/${state.offlineLotId}$`));
+
+  // Recycler accepts and submits final numbers.
+  await useSession(page, state.recyclerSession);
+  await page.goto('/recycler/lots');
+  const acceptedCard = page.locator('.card').filter({ hasText: 'Offline Test City' }).first();
+  await expect(acceptedCard.getByRole('button', { name: 'Accept lot' })).toBeVisible();
+  await acceptedCard.getByRole('button', { name: 'Accept lot' }).click();
+  await expect(acceptedCard.getByRole('button', { name: 'Confirm handover' })).toBeVisible();
+  await acceptedCard.getByRole('button', { name: 'Confirm handover' }).click();
+  await expect(page).toHaveURL(new RegExp(`/recycler/lots/${state.offlineLotId}/confirm$`));
+  const numbers = page.locator('form input[type="number"]');
+  await numbers.nth(0).fill('7');
+  await numbers.nth(1).fill('320');
+  await page.getByRole('button', { name: 'Confirm and create ledger entry' }).click();
+  const confirmDialog = page.getByRole('dialog');
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole('button', { name: 'Confirm and create ledger entry' }).click();
+  await expect(page).toHaveURL(/\/recycler\/lots$/);
+
+  // Collector rejects the final numbers; the handover goes under review.
+  await useSession(page, state.collectorSession);
+  await page.goto(`/collector/lots/${state.offlineLotId}`);
+  await page.getByRole('button', { name: 'Reject these numbers' }).click();
+  const handoverRejectDialog = page.getByRole('dialog');
+  await expect(handoverRejectDialog).toBeVisible();
+  await handoverRejectDialog.getByRole('button', { name: 'Reject these numbers' }).click();
+  await expect(page.locator('.page-head').getByText('Under review')).toBeVisible();
+  await expect(page.getByText('This handover is under review.')).toBeVisible();
+  await expect(
+    page.getByText('You rejected the final numbers. The lot is under review.').first()
+  ).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('API security: other recycler, wrong roles, invalid tokens and private fields', async ({ request }) => {
+  const ownTransactions = await (await request.get('/api/recycler/transactions', {
+    headers: { Authorization: `Bearer ${state.recyclerSession.token}` },
+  })).json();
+  const ownRecord = ownTransactions.find((row) => row.lotId === state.lotId);
+  expect(ownRecord).toBeTruthy();
+  expect('collectorPhone' in ownRecord).toBe(false);
+  expect('address' in ownRecord).toBe(false);
+
+  const demoLogin = await request.post('/api/auth/login', {
+    data: { phone: '9876500001', pin: '123456' },
+  });
+  expect(demoLogin.ok()).toBeTruthy();
+  const otherRecyclerToken = (await demoLogin.json()).token;
+  const authOther = { Authorization: `Bearer ${otherRecyclerToken}` };
+
+  expect((await request.get(`/api/recycler/lots/${state.lotId}`, { headers: authOther })).status()).toBe(403);
+  expect((await request.post(`/api/recycler/lots/${state.lotId}/accept`, { headers: authOther })).status()).toBe(403);
+  expect((await request.post(`/api/recycler/lots/${state.lotId}/confirm-handover`, {
+    headers: authOther,
+    data: { actualWeightKg: 1, finalPricePerKg: 1, paymentMode: 'CASH' },
+  })).status()).toBe(403);
+  const otherTransactions = await (await request.get('/api/recycler/transactions', { headers: authOther })).json();
+  expect(otherTransactions.some((row) => row.lotId === state.lotId)).toBe(false);
+
+  // Invalid or missing authentication is rejected.
+  expect((await request.get('/api/lots')).status()).toBe(401);
+  expect((await request.get('/api/lots', { headers: { Authorization: 'Bearer invalid.token' } })).status()).toBe(401);
+  expect((await request.get('/api/lots', { headers: { Authorization: `Bearer ${otherRecyclerToken}` } })).status()).toBe(403);
+
+  // Collector and recycler cannot call admin mutations.
+  const collectorAuth = { Authorization: `Bearer ${state.collectorSession.token}` };
+  const recyclerAuth = { Authorization: `Bearer ${state.recyclerSession.token}` };
+  const adminAuth = { Authorization: `Bearer ${state.adminSession.token}` };
+  expect((await request.get('/api/admin/users', { headers: collectorAuth })).status()).toBe(403);
+  expect((await request.put(`/api/admin/users/${state.collectorSession.user.accountId}/active?active=false`, { headers: collectorAuth })).status()).toBe(403);
+  expect((await request.post('/api/admin/materials', { headers: collectorAuth, data: { code: 'BLOCKED', name: 'Blocked' } })).status()).toBe(403);
+  expect((await request.post('/api/admin/prices', { headers: collectorAuth, data: {} })).status()).toBe(403);
+  expect((await request.get('/api/admin/users', { headers: recyclerAuth })).status()).toBe(403);
+  expect((await request.post('/api/admin/materials', { headers: recyclerAuth, data: { code: 'BLOCKED', name: 'Blocked' } })).status()).toBe(403);
+  expect((await request.post('/api/admin/prices', { headers: recyclerAuth, data: {} })).status()).toBe(403);
+  expect((await request.get('/api/recycler/transactions', { headers: adminAuth })).status()).toBe(403);
+  expect((await request.get('/api/lots', { headers: adminAuth })).status()).toBe(403);
 });
 
 test('recycler can search, filter, clear and sort incoming lots, then open own history', async ({ page }) => {
@@ -401,8 +568,8 @@ test('recycler can search, filter, clear and sort incoming lots, then open own h
 });
 
 test('admin records a ledger adjustment on the isolated test lot and sees it in audit', async ({ page }) => {
-  await login(page, '9000000000', '432100', '/admin');
   const pageErrors = monitorPageErrors(page);
+  await useSession(page, state.adminSession);
   await page.goto('/admin/ledger');
   await expect(page.locator('.page-head h1')).toHaveText('Ledger adjustment');
 
@@ -417,6 +584,14 @@ test('admin records a ledger adjustment on the isolated test lot and sees it in 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(/not a payment/i)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dialogBox = await dialog.boundingBox();
+  expect(dialogBox.width).toBeLessThanOrEqual(390);
+  const modalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(modalOverflow).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await dialog.getByRole('button', { name: 'Add adjustment' }).click();
   await expect(page.getByText('Ledger adjustment recorded.')).toBeVisible();
   await expect(page.getByText('E2E adjustment correction').first()).toBeVisible();
@@ -436,6 +611,202 @@ test('admin records a ledger adjustment on the isolated test lot and sees it in 
   await expectNoHorizontalOverflow(page, [390, 768]);
   await page.locator('.topbar select').selectOption('en');
   expect(pageErrors).toEqual([]);
+});
 
-  await logout(page);
+test('admin deactivates and reactivates an isolated user, blocks self-deactivation and wrong roles', async ({ page, request }) => {
+  const pageErrors = monitorPageErrors(page);
+  await useSession(page, state.adminSession);
+  await page.goto('/admin/users');
+
+  const row = page.locator('tbody tr', { hasText: state.collectorPhone }).first();
+  await expect(row).toBeVisible();
+  await expect(row.getByText('Active', { exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(row.getByText('Inactive', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
+  await expect(page.getByText('Account status updated.').first()).toBeVisible();
+
+  const meAfterDeactivate = await request.get('/api/auth/me', {
+    headers: { Authorization: `Bearer ${state.collectorSession.token}` },
+  });
+  expect(meAfterDeactivate.status()).toBe(401);
+
+  await page.reload();
+  const rowAfterReload = page.locator('tbody tr', { hasText: state.collectorPhone }).first();
+  await expect(rowAfterReload.getByText('Inactive', { exact: true })).toBeVisible();
+  await rowAfterReload.getByRole('button', { name: 'Activate' }).click();
+  await expect(rowAfterReload.getByText('Active', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('tbody tr', { hasText: state.collectorPhone }).first().getByText('Active', { exact: true })).toBeVisible();
+
+  // Find the demo administrator's own row through the real pagination.
+  let adminRow = page.locator('tbody tr', { hasText: '9000000000' });
+  for (let index = 0; index < 20 && (await adminRow.count()) === 0; index += 1) {
+    const next = page.getByRole('button', { name: 'Next' });
+    if (await next.isDisabled()) break;
+    await Promise.all([
+      page.waitForResponse((response) => response.url().includes('/api/admin/users') && response.ok()),
+      next.click(),
+    ]);
+    adminRow = page.locator('tbody tr', { hasText: '9000000000' });
+  }
+  await expect(adminRow.first()).toBeVisible();
+  await expect(adminRow.first().getByRole('button')).toBeDisabled();
+
+  const selfAttempt = await request.put(`/api/admin/users/${state.adminSession.user.accountId}/active?active=false`, {
+    headers: { Authorization: `Bearer ${state.adminSession.token}` },
+  });
+  expect(selfAttempt.status()).toBe(400);
+  expect(pageErrors).toEqual([]);
+});
+
+test('admin creates, edits, deactivates an isolated material and sees it after refresh', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page, {
+    allow: [
+      /http 409 \((xhr|fetch)\): \/api\/admin\/materials/,
+      /status of 409/,
+    ],
+  });
+  const suffix = String(Date.now() % 1_000_000).padStart(6, '0');
+  state.materialCode = `E2EQA${suffix}`;
+  state.materialName = `E2E QA Material ${suffix}`;
+  state.materialNameEdited = `${state.materialName} Edited`;
+
+  await useSession(page, state.adminSession);
+  await page.goto('/admin/materials');
+  await page.getByRole('button', { name: 'Add material' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Code and name are required.')).toBeVisible();
+
+  await fieldControl(dialog, page, 'Code').fill('PCB');
+  await fieldControl(dialog, page, 'Name').fill('Duplicate PCB');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText(/already exists/i)).toBeVisible();
+
+  await fieldControl(dialog, page, 'Code').fill(state.materialCode);
+  await fieldControl(dialog, page, 'Name').fill(state.materialName);
+  await fieldControl(dialog, page, 'Description').fill('Isolated material created by the Day 5 browser test');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+
+  const createdRow = page.locator('tbody tr', { hasText: state.materialName });
+  await expect(createdRow).toBeVisible();
+  await page.reload();
+  await expect(page.locator('tbody tr', { hasText: state.materialName })).toBeVisible();
+
+  await page.locator('tbody tr', { hasText: state.materialName }).getByRole('button', { name: 'Edit' }).click();
+  const editDialog = page.getByRole('dialog');
+  await expect(editDialog).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const modalBox = await editDialog.boundingBox();
+  expect(modalBox.width).toBeLessThanOrEqual(390);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await fieldControl(editDialog, page, 'Name').fill(state.materialNameEdited);
+  const hazardous = fieldControl(editDialog, page, 'Hazardous material');
+  await hazardous.selectOption('yes');
+  await editDialog.getByRole('button', { name: 'Save' }).click();
+  await expect(editDialog).toBeHidden();
+
+  const editedRow = page.locator('tbody tr', { hasText: state.materialNameEdited });
+  await expect(editedRow).toBeVisible();
+  await expect(editedRow.getByText('Hazardous material')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('tbody tr', { hasText: state.materialNameEdited })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('admin validates and creates an isolated price, checks refresh and deactivates the test material', async ({ page, request }) => {
+  const pageErrors = monitorPageErrors(page);
+  await useSession(page, state.adminSession);
+  await page.goto('/admin/prices');
+  const form = page.locator('form').first();
+  const materialSelect = fieldControl(form, page, 'Material');
+  await expect(materialSelect.locator('option', { hasText: state.materialNameEdited })).toHaveCount(1);
+
+  // Invalid inputs are rejected before any request is sent.
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Choose a material to begin.')).toBeVisible();
+
+  await materialSelect.selectOption({ label: state.materialNameEdited });
+  const priceInput = fieldControl(form, page, 'Price per kg (₹)');
+  const locationInput = fieldControl(form, page, 'Location');
+  const sourceInput = fieldControl(form, page, 'Source');
+  const dateInput = fieldControl(form, page, 'Source date');
+
+  await priceInput.fill('0');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Enter a price greater than zero.')).toBeVisible();
+
+  await priceInput.fill('100');
+  await locationInput.fill('');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Enter a location.')).toBeVisible();
+
+  await locationInput.fill('Coimbatore');
+  await sourceInput.fill('   ');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Enter a source for the price.')).toBeVisible();
+
+  const source = `QA E2E isolated source ${state.materialCode}`;
+  await sourceInput.fill(source);
+  await dateInput.fill('2099-01-01');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Choose a source date that is not in the future.')).toBeVisible();
+
+  const today = new Date().toISOString().slice(0, 10);
+  await dateInput.fill(today);
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Price record added.').first()).toBeVisible();
+
+  const recordRow = page.locator('tbody tr', { hasText: source });
+  await expect(recordRow).toBeVisible();
+  await expect(recordRow).toContainText(state.materialNameEdited);
+  await expect(recordRow).toContainText('100');
+  await page.reload();
+  await expect(page.locator('tbody tr', { hasText: source })).toContainText(state.materialNameEdited);
+
+  const prices = await (await request.get('/api/admin/prices', {
+    headers: { Authorization: `Bearer ${state.adminSession.token}` },
+  })).json();
+  const saved = prices.records.find((record) => record.source === `QA E2E isolated source ${state.materialCode}`);
+  expect(saved).toBeTruthy();
+  expect(saved.materialCode).toBe(state.materialCode);
+  expect(Number(saved.pricePerKg)).toBe(100);
+
+  // Deactivate the isolated material so it does not enter the public catalogue.
+  await page.goto('/admin/materials');
+  const materialRow = page.locator('tbody tr', { hasText: state.materialNameEdited });
+  await materialRow.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(materialRow.getByText('No', { exact: true })).toBeVisible();
+  await expect(materialRow.getByRole('button', { name: 'Activate' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('tbody tr', { hasText: state.materialNameEdited }).getByRole('button', { name: 'Activate' })).toBeVisible();
+  const publicMaterials = await (await request.get('/api/materials')).json();
+  expect(publicMaterials.some((material) => material.code === state.materialCode)).toBe(false);
+  expect(pageErrors).toEqual([]);
+});
+
+test('admin rejects the isolated recycler and the status persists after refresh', async ({ page }) => {
+  const pageErrors = monitorPageErrors(page);
+  await useSession(page, state.adminSession);
+  await page.goto('/admin/recyclers');
+  const row = page.locator('tbody tr', { hasText: state.recyclerName });
+  await expect(row.getByText('Verified')).toBeVisible();
+  await row.getByRole('button', { name: 'Reject', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row.getByText('Pending', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Approve' })).toBeVisible();
+  await page.reload();
+  const reloadedRow = page.locator('tbody tr', { hasText: state.recyclerName });
+  await expect(reloadedRow.getByText('Pending', { exact: true })).toBeVisible();
+  await expect(reloadedRow.getByRole('button', { name: 'Approve' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });

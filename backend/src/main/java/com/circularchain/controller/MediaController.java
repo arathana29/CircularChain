@@ -1,11 +1,9 @@
 package com.circularchain.controller;
 
-import com.circularchain.config.CircularChainProperties;
 import com.circularchain.entity.MediaRecord;
 import com.circularchain.repository.MediaRecordRepository;
 import com.circularchain.service.MediaUrlService;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
+import com.circularchain.storage.StorageService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -15,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -31,6 +27,10 @@ import java.util.concurrent.TimeUnit;
  * and only works while the photo is not attached to a lot. A photo that is not
  * attached to the requested lot, is not owned by the preview caller, has been
  * deleted, or whose link has expired is never served.</p>
+ *
+ * <p>Bytes are read through {@link StorageService}, so a cloud object-storage
+ * implementation can replace the local filesystem without changing this API
+ * or the signed URL format.</p>
  */
 @RestController
 @RequestMapping("/api/media")
@@ -38,22 +38,22 @@ public class MediaController {
 
     private final MediaUrlService mediaUrlService;
     private final MediaRecordRepository mediaRecordRepository;
-    private final CircularChainProperties properties;
+    private final StorageService storageService;
 
     public MediaController(MediaUrlService mediaUrlService,
                            MediaRecordRepository mediaRecordRepository,
-                           CircularChainProperties properties) {
+                           StorageService storageService) {
         this.mediaUrlService = mediaUrlService;
         this.mediaRecordRepository = mediaRecordRepository;
-        this.properties = properties;
+        this.storageService = storageService;
     }
 
     @GetMapping
-    public ResponseEntity<Resource> read(@RequestParam("p") String path,
-                                         @RequestParam(value = "l", required = false) Long lotId,
-                                         @RequestParam(value = "u", required = false) Long ownerAccountId,
-                                         @RequestParam("e") long expiry,
-                                         @RequestParam("s") String signature) {
+    public ResponseEntity<byte[]> read(@RequestParam("p") String path,
+                                       @RequestParam(value = "l", required = false) Long lotId,
+                                       @RequestParam(value = "u", required = false) Long ownerAccountId,
+                                       @RequestParam("e") long expiry,
+                                       @RequestParam("s") String signature) {
         // Exactly one binding: a lot-bound URL or an owner-bound preview URL.
         if ((lotId == null) == (ownerAccountId == null)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
@@ -87,9 +87,8 @@ public class MediaController {
             return ResponseEntity.notFound().build();
         }
 
-        Path root = Path.of(properties.getStorage().getDirectory()).toAbsolutePath().normalize();
-        Path target = root.resolve(path).normalize();
-        if (!target.startsWith(root) || !Files.isRegularFile(target)) {
+        byte[] data = storageService.read(path);
+        if (data == null) {
             return ResponseEntity.notFound().build();
         }
 
@@ -99,6 +98,6 @@ public class MediaController {
                 .contentType(type)
                 .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePrivate())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(new FileSystemResource(target));
+                .body(data);
     }
 }

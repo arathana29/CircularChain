@@ -3,6 +3,7 @@ package com.circularchain.ai;
 import com.circularchain.config.CircularChainProperties;
 import com.circularchain.entity.LotItem;
 import com.circularchain.service.MediaUrlService;
+import com.circularchain.storage.StorageService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -16,8 +17,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
@@ -51,14 +50,16 @@ public class HttpLotImageInference implements LotImageInference {
     private static final Logger log = LoggerFactory.getLogger(HttpLotImageInference.class);
 
     private final CircularChainProperties properties;
+    private final StorageService storageService;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient client;
 
     private volatile boolean cachedAvailable = false;
     private volatile Instant cachedAt = Instant.EPOCH;
 
-    public HttpLotImageInference(CircularChainProperties properties) {
+    public HttpLotImageInference(CircularChainProperties properties, StorageService storageService) {
         this.properties = properties;
+        this.storageService = storageService;
         this.client = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(
@@ -120,16 +121,16 @@ public class HttpLotImageInference implements LotImageInference {
 
         byte[] image;
         try {
-            Path root = Path.of(properties.getStorage().getDirectory())
-                    .toAbsolutePath().normalize();
-            Path file = root.resolve(imagePath).normalize();
-            if (!file.startsWith(root) || !Files.isRegularFile(file)) {
+            if (!storageService.exists(imagePath)) {
                 return InferenceResult.of(InferenceStatus.INVALID, "The photo was not found.");
             }
-            if (Files.size(file) > properties.getUpload().getMaxBytes()) {
+            image = storageService.read(imagePath);
+            if (image == null) {
+                return InferenceResult.of(InferenceStatus.INVALID, "The photo could not be read.");
+            }
+            if (image.length > properties.getUpload().getMaxBytes()) {
                 return InferenceResult.of(InferenceStatus.INVALID, "The photo is too large.");
             }
-            image = Files.readAllBytes(file);
         } catch (Exception ex) {
             return InferenceResult.of(InferenceStatus.INVALID, "The photo could not be read.");
         }

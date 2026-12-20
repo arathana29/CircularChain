@@ -154,6 +154,26 @@ the second person's role in `notes` (not their name).
 - One row per photo without personal data, plus rows that had no consent
   reference.
 
+## Acceptance criteria (proposed - must be confirmed before collection)
+
+The following criteria are a proposal for the product owner and safety reviewer. They are
+not approved and no field data exists yet. Pre-register the accepted values before opening
+the field set; do not change a threshold after seeing the results.
+
+| Criterion | Proposed minimum | Why |
+| --- | --- | --- |
+| Consented photos | At least 150, covering every group in the target table, each with a consent reference | The target set is designed to cover supported, unsupported and ambiguous objects |
+| Field coverage | At least 80% of supported-material photos receive a label (not UNCERTAIN/UNSUPPORTED/rejected) | A model that rejects most real phone photos is not useful |
+| Accuracy on accepted supported photos | At least 90%, with the Wilson 95% lower bound reported | One field result is not a guarantee; report uncertainty |
+| Supported-class false rejection | At most 10% | Keep the human workload acceptable while respecting the 2% dev budget |
+| Unsupported false acceptance | At most 15%, reported separately for motors, aluminium, plastic and the other unknowns | Unknown items must not be confidently labelled as PCB/CABLE/BATTERY |
+| Safety-critical errors | Any battery/cable safety mislabel is reviewed by a second person before use | Safety guidance must not depend on a wrong label |
+| Reproducibility | Model version, weight SHA-256, reference SHA-256, both thresholds, date, photo count and per-condition table are published with the result | A result is valid only for that locked model and threshold |
+| Failure condition | If criteria fail, keep the human confirmation requirement and do not claim production accuracy | Field failure is a product decision, not a reason to tune on the field set |
+
+Any change to these criteria, the model, the reference embeddings or the rejection threshold
+after field results are seen requires a new version and a new untouched field set.
+
 ## Current status
 
 | Item | Status |

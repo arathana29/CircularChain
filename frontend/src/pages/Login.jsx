@@ -136,7 +136,7 @@ export default function Login() {
               <div style={{ position: 'relative' }}>
                 <input
                   id="pin"
-                  className="input"
+                  className="input pin-input"
                   type={showPin ? 'text' : 'password'}
                   inputMode="numeric"
                   autoComplete="current-password"

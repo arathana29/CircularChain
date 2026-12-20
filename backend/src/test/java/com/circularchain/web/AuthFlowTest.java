@@ -1,5 +1,6 @@
 package com.circularchain.web;
 
+import com.circularchain.security.JwtService;
 import com.circularchain.support.PostgresIntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,7 +12,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.time.Instant;
+import java.util.Date;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,6 +32,8 @@ class AuthFlowTest extends PostgresIntegrationTest {
     private MockMvc mockMvc;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private JwtService jwtService;
 
     @AfterEach
     void tearDown() {
@@ -101,6 +109,31 @@ class AuthFlowTest extends PostgresIntegrationTest {
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void expiredAndMalformedTokensAreRejected() throws Exception {
+        registerCollector();
+        Instant now = Instant.now();
+        String expired = Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .subject("9876543210")
+                .claim("role", "COLLECTOR")
+                .claim("accountId", 1L)
+                .claim("tv", 0)
+                .issuedAt(Date.from(now.minusSeconds(7200)))
+                .expiration(Date.from(now.minusSeconds(3600)))
+                .signWith(Keys.hmacShaKeyFor(jwtService.signingKeyBytes()))
+                .compact();
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/lots").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer not.a.valid.token"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer "))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

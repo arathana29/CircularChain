@@ -143,6 +143,7 @@ public class PrivacyService {
         counts.put("payments", 0);
         counts.put("photos", 0);
         counts.put("consents", 0);
+        counts.put("dataRequests", 0);
 
         if (account.getCollector() != null) {
             Long collectorId = account.getCollector().getId();
@@ -292,6 +293,18 @@ public class PrivacyService {
         data.put("consents", consents);
         counts.put("consents", consents.size());
 
+        List<Map<String, Object>> dataRequests = new ArrayList<>();
+        for (DataRequest request : dataRequestRepository.findByAccountIdOrderByCreatedAtDesc(account.getId())) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("type", request.getRequestType());
+            item.put("status", request.getStatus());
+            item.put("createdAt", request.getCreatedAt());
+            item.put("completedAt", request.getCompletedAt());
+            dataRequests.add(item);
+        }
+        data.put("dataRequests", dataRequests);
+        counts.put("dataRequests", dataRequests.size());
+
         notes.add("Security logs are not personal data and are kept for the audit retention period.");
         notes.add("Photos of a shared handover may also appear in the other party's records.");
         data.put("counts", counts);
@@ -352,6 +365,7 @@ public class PrivacyService {
             collector.setVillage(null);
             collector.setCity(null);
             collector.setDistrict(null);
+            collector.setState(null);
             collector.setLatitude(null);
             collector.setLongitude(null);
             collector.setActive(false);
@@ -363,6 +377,9 @@ public class PrivacyService {
             recycler.setPhone(anonymisedPhone);
             recycler.setContactPerson(null);
             recycler.setAddress(null);
+            recycler.setCity(null);
+            recycler.setDistrict(null);
+            recycler.setState(null);
             recycler.setActive(false);
             recycler.setAuthorized(false);
         }
@@ -371,10 +388,15 @@ public class PrivacyService {
         // points at it. The lot row itself stays for the transaction history.
         int photosRemoved = mediaService.deleteForAccount(account.getId());
         for (Lot lot : lots) {
-            if (lot.getPhotoPath() != null) {
-                mediaService.clearLotPhotos(lot);
-                lotRepository.save(lot);
-            }
+            mediaService.clearLotPhotos(lot);
+            lot.setLatitude(null);
+            lot.setLongitude(null);
+            lot.setAddress(null);
+            lot.setCity(null);
+            lot.setDistrict(null);
+            lot.setState(null);
+            lot.setNotes(null);
+            lotRepository.save(lot);
         }
 
         tokenService.revokeAll(account.getId());

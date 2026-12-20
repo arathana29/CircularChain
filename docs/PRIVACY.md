@@ -32,6 +32,7 @@ here before launch; the placeholder address is not a real grievance channel.
 | Material type and estimated weight | Matching and price estimate. | Yes |
 | Handover weight, final price, payment mode | Create the earnings record. | Yes, from the handover |
 | Device language | Show English or Tamil. | Yes |
+| Offline lot queue, session tokens and cached profile in the browser (IndexedDB / localStorage) | Keep an offline lot and its photo until sync; keep the login session on this device. | Yes while using the app; offline lots stay until synced or browser storage is cleared |
 | Audit events (login, PIN change, admin action) | Security and dispute investigation. | Yes |
 
 Not collected: contacts, SMS, call logs, precise background location, advertising identifiers,
@@ -87,6 +88,10 @@ biometrics, or data about other people on the device.
   a photo URL. A deleted photo returns "not found" even with an old link.
 * The signed URL is a bearer credential for a short time. Anyone who copies the exact link
   can open that one photo until it expires. Do not paste photo links into chat groups.
+* When a lot is created offline, its details and photo are also stored in the browser
+  (IndexedDB) on that device until the lot syncs. Erasure on the server cannot remove a
+  queued offline copy from a device that is offline or signed out; clear the site's browser
+  storage on that device to remove it.
 
 ---
 
@@ -112,9 +117,12 @@ operator's instructions and must be listed here before launch.
 
 ## 7. Retention
 
-See [RETENTION.md](RETENTION.md). In short: account data while the account exists; lot photos
-for 365 days after the lot closes; audit events for 730 days; refresh tokens until they expire.
-Ledger and handover records are kept because they are financial history.
+See [RETENTION.md](RETENTION.md). In short: account data while the account exists; photos
+attached to a lot while the lot exists; photos no longer referenced by any lot and never
+attached uploads after 365 days and 48 hours respectively; audit events for 730 days; data
+requests for 365 days; refresh tokens until they expire. Ledger and handover records are
+kept because they are financial history. Deleted records and photos can remain in older
+backups until those backups expire.
 
 ---
 
@@ -126,10 +134,15 @@ The app provides these tools on the **Privacy** page for the logged-in user:
   payments, ledger entries, photo list, consents and data requests. The export is complete:
   it walks every page instead of stopping at a fixed number of rows, and it states
   `"complete": true` with a list of anything it could not include.
-* **Request erasure** — pseudonymises the account's personal fields (name, phone, location),
-  deletes the account's photos, invalidates every session, and deactivates the account.
-* **Withdraw consent** — stops further optional processing; it does not delete records the
-  operator must keep.
+* **Request erasure** — pseudonymises the account's name and phone, clears profile address
+  fields (collector village/city/district/state and GPS; recycler contact person/address/
+  city/district/state), clears lot address/city/district/state/GPS/notes, deletes the
+  account's photos, invalidates every session, and deactivates the account. Recycler business
+  latitude and longitude remain because the database columns are required and non-null; the
+  account is deactivated and removed from matching. This remaining field needs legal review.
+* **Consent withdrawal** — there is no separate in-app withdrawal button yet. A user can ask
+  the grievance contact or request erasure to stop processing; a dedicated withdrawal flow
+  must be added or approved before launch.
 
 Every rights request is stored in `data_request` with a status and a timestamp so an operator
 can answer within the statutory period.
@@ -152,8 +165,9 @@ before the request can still exist inside an older database backup until that ba
   rotating opaque refresh tokens stored only as SHA-256 hashes. Logout, logout-all and PIN
   change revoke them.
 * Account lockout after repeated failures, plus per-client and per-account rate limits.
-* Explicit access rules: `/api/auth/me`, `/api/privacy/**`, `/api/media` and every role area
-  require authentication. There is no catch-all permit.
+* Explicit access rules: `/api/auth/me`, `/api/privacy/**` and every role area require
+  authentication. `/api/media` is public at the session layer but serves only a file carrying
+  a valid, short-lived HMAC signature; there is no catch-all permit.
 * Audit events for authentication, privilege and admin actions.
 * HTTPS with HSTS at the gateway; CSP, `X-Content-Type-Options`, `X-Frame-Options`,
   `Referrer-Policy` and `Permissions-Policy` on every response.
@@ -182,3 +196,39 @@ stays, with its version and timestamp.
 Add the real name, postal address, email and response time of the grievance officer here
 before launch. Until then this section is a placeholder and the deployment must not be
 presented as a live public service.
+
+---
+
+## 13. Legal review handover (Day 7)
+
+This notice is still a draft and has no legal approval. A qualified Indian lawyer must review
+and confirm at least:
+
+1. **Lawful basis and consent**: the registration checkbox records consent to version
+   `2026-01`; the notice itself says it is a draft. Confirm the wording, the consent record
+   and whether separate consent is needed for photos, location and AI processing.
+2. **Grievance details**: replace all placeholders in section 12 and the in-app notice.
+3. **Consent withdrawal**: there is no standalone withdrawal action in the app; decide whether
+   the erasure/grievance route is enough or require a new action before launch.
+4. **Retention periods**: confirm the draft periods for account data, photos, audit events,
+   data requests, offline device data and backups. The current retention job does not delete
+   photos attached to a lot after the lot closes; it only deletes orphaned media. Confirm
+   whether closed-lot photos need a deletion rule.
+5. **Erasure limits**: ledger and handover rows are deliberately kept and pseudonymised;
+   recycler latitude/longitude remain (required database columns); offline IndexedDB data on
+   an unreachable device cannot be erased remotely. Decide if these limits are acceptable and
+   disclose them in the final notice.
+6. **Offline data and device storage**: the in-app notice now states that offline lots, the
+   queued photo and the login session are stored in browser storage. Confirm this wording.
+7. **Sharing and processors**: list hosting, backup storage and any other processors before
+   launch; confirm whether admins and recyclers see the fields described in section 5.
+8. **AI processing**: the image is sent only to the operator's private inference service and
+   not used for training; confirm the notice is enough for the selected lawful basis and that
+   the AI licensing restrictions in `ai/docs/LICENCE-REVIEW.md` do not block the use.
+9. **Tamil notice**: the Tamil translation is machine-assisted and must be checked by a native
+   speaker and a legal reviewer.
+
+Technical fixes made in Day 7 (not legal advice): added offline/local-storage disclosure,
+corrected the retention description, corrected the media access-control description, added
+data-request history to the JSON export, and made erasure clear the remaining profile/lot
+location fields that were safe to clear without changing the schema.

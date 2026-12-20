@@ -1,5 +1,9 @@
 # CircularChain — Day 4: Safe Collector Lot Editing and Full Workflow Validation
 
+> **Later status (Day 6):** Day 5 completed browser checks for admin activation, material and
+> price forms. Day 6 fixed seven wrong Tamil collector terms and standardised the Tamil ledger
+> term. Native Tamil review is still pending. See `docs/DAY-6-REPORT.md`.
+
 Date: 16 December 2026.  
 Scope: inspect the existing lifecycle, implement safe Collector lot editing, review the Admin ledger adjustment rule, review English/Tamil text, run role workflows and responsive checks, and re-verify the complete stack. No Day 1–3 feature was rebuilt. No Git/GitHub operation, deployment, data reset or applied-migration edit was performed.
 

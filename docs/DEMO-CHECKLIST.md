@@ -3,6 +3,10 @@
 Aim for **10–12 minutes**. Do a full rehearsal first; the only thing that usually breaks a
 live demo is an empty price window or a forgotten login.
 
+Day 7 final verification is complete: backend 114, frontend 41, Playwright 25, Python 12 tests
+pass; expired-token flow and media restore drill pass. Local English demo: PASS with conditions.
+See [docs/FINAL-VERIFICATION-REPORT.md](FINAL-VERIFICATION-REPORT.md).
+
 ## Before you present
 
 - [ ] Stack started: `docker compose --profile ai up --build -d` → <http://localhost:8081> opens.
@@ -14,13 +18,28 @@ live demo is an empty price window or a forgotten login.
       with devtools closed — devtools → Network → Offline is more reliable).
 - [ ] Keep this file open on a second screen.
 
+## Short demonstration sequence (9 steps)
+
+Use this order for a sudden demonstration. Details are in the full script below.
+
+1. **Collector login** — `9000000001` / `112233` → Collector dashboard.
+2. **Create a lot** — **New lot** → material PCB → add a photo → weight `12.5` → location → create.
+3. **AI material suggestion** — the photo card shows the `etid-v1` suggestion; press **Confirm** or correct the material by hand.
+4. **Recycler offer** — open the lot → **Find recycler** → select the top recycler → log out → log in as recycler `9876500001` / `123456` → **Incoming lots** → send an offer and accept.
+5. **Collector selection** — back as collector, the lot shows **Matched** with the selected recycler (select again if more than one offer is shown).
+6. **Handover** — as recycler, open **Confirm handover** → actual weight, final price, UPI → confirm.
+7. **Transaction confirmation** — as collector, open the lot → **Confirm weight and price** → lot becomes **Completed**.
+8. **Receipt** — as recycler, **Record payment** → as collector, **I received this payment** → **Receipt confirmed** badge and ledger entry.
+9. **Admin dashboard and audit history** — log in as `9000000000` / `432100` → Dashboard counters → **Audit** → recent actions are listed.
+
 ## Demo accounts
 
 These are the demo accounts from the README. All PINs are six digits.
 
 | Role | Phone | PIN |
 | --- | --- | --- |
-| Collector | 9876543210 | 123456 |
+| Collector (presentation account) | 9000000001 | 112233 |
+| Collector (seeded account) | 9876543210 | 123456 |
 | Recycler | 9876500001 | 123456 |
 | Admin | 9000000000 | 432100 |
 
@@ -37,7 +56,7 @@ Open `/`. Point out: problem statement, three-step explanation, "How it works", 
 selector. Switch to **தமிழ்** and back — the whole UI changes instantly.
 
 ### 2. Collector logs in (30 s)
-`9876543210` / `123456` → dashboard. Say out loud: phone + six-digit PIN, BCrypt hash, JWT.
+`9000000001` / `112233` → dashboard. Say out loud: phone + six-digit PIN, BCrypt hash, JWT.
 Show total earned, active lots, quick actions, recent lots.
 
 ### 3. Price intelligence (1.5 min)
@@ -136,3 +155,35 @@ fragile.
    authenticated collector id, not by an id sent from the browser.
 6. **How does a recycler become visible in matching?** Admin approval sets `authorized`; only
    then is it eligible, and it must also accept every material in the lot.
+
+## Safe shutdown
+
+```bash
+docker compose --profile ai stop
+```
+
+To remove containers but keep the database volume:
+
+```bash
+docker compose --profile ai down
+```
+
+Never run `docker compose down -v`: it deletes the database volume and all demo data.
+
+## Known limitations
+
+- AI inference is optional. Start it with `--profile ai` and set `AI_ENABLED=true`. Without it, the collector chooses the material manually. AI suggestions are not authoritative and the model has not been field-validated.
+- Payments are recorded by users; CircularChain does not move money.
+- Tamil copy is machine-translated and has not been reviewed by a native speaker.
+- An offline lot created without a captured location cannot be matched until the collector adds a location.
+- Demo accounts and seeded data are for development only.
+- Off-host backup copy, scheduling and a full media restore on the target host are not done.
+- AI suggestions are not field-validated and have no commercial licensing clearance.
+- Privacy notice is a draft pending legal review.
+- Ledger adjustment rule (selected recycler vs completed-only) is a pending product decision.
+- Tamil copy is machine-translated and needs native review.
+
+## Simulated versus real capabilities
+
+- Real: authentication, lot lifecycle, matching maths, handover, ledger, audit, offline sync.
+- Simulated/seeded: demo prices marked `SIMULATED`, demo accounts, AI confidence threshold tuning.

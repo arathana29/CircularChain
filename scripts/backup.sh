@@ -39,7 +39,7 @@ if [ ! -s "$SQL_FILE" ] || ! gzip -t "$SQL_FILE" 2>/dev/null; then
 fi
 
 echo "==> Verifying the dump contains the schema"
-if ! gzip -dc "$SQL_FILE" | grep -q "CREATE TABLE"; then
+if ! gzip -dc "$SQL_FILE" | grep "CREATE TABLE" > /dev/null; then
   echo "ERROR: dump has no CREATE TABLE statement: $SQL_FILE" >&2
   exit 1
 fi

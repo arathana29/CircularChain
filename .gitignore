@@ -41,3 +41,14 @@ tmp/
 # Python generated files
 __pycache__/
 *.py[cod]
+
+# Private backups
+backups/
+
+# Test results
+frontend/test-results/
+
+# Environment secrets
+.env
+.env.*
+!.env.example

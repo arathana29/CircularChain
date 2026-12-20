@@ -242,3 +242,104 @@ gateway 64 MB). Raise them only after you measure memory use.
 
 For a public launch with real users, move the database to a managed service with
 point-in-time recovery, and put the backup copies on separate storage.
+
+---
+
+## 10. Separate hosting for a public pilot
+
+Vercel cannot host the Spring Boot backend, PostgreSQL or the Python AI service.
+The application is split into separate pieces:
+
+| Part | Where it can run | Notes |
+| --- | --- | --- |
+| Frontend | Vercel Hobby or any static HTTPS host | `frontend/vercel.json` adds SPA rewrites, cache rules and security headers |
+| Backend | Always-on VM (Docker Compose) or a paid 2 GB instance | Free 512 MB instances are too small for Spring Boot and spin down |
+| Database | PostgreSQL 16 (managed or the VM) | Never expose the database port publicly |
+| AI inference | Same private network as the backend | Keep the model files private; licensing clearance is still open |
+| Photos | Local `uploads` volume or a future object-storage adapter | Private bucket only; see section 12 |
+
+Recommended free-first option: Vercel Hobby for the static frontend (non-commercial
+use), and one always-on VM for the backend, database and AI service. A strictly free
+PaaS combination (Vercel Free + Render Free + Supabase Free) is not reliable for public
+use because of memory limits, spin-down, pausing and missing backups. See
+`docs/DEPLOYMENT-READINESS-REPORT.md` for the full comparison.
+
+### Same-origin proxy (recommended)
+
+Serve the frontend and the API under one public origin:
+
+* Put a reverse proxy or Vercel rewrite in front of the backend, for example a rewrite
+  from `/api/*` to `https://api.example.org/api/*`. A rewrite target is not
+  parameterised in `vercel.json`, so add it in the Vercel project settings or edit the
+  file before deploying.
+* Leave `VITE_API_BASE_URL` empty. Signed media URLs stay relative (`/api/media?...`).
+* Set `CORS_ORIGINS` to the public frontend origin only if the API is called directly
+  from another origin.
+* Keep the CSP in `frontend/vercel.json` and `frontend/nginx.conf` at `'self'`.
+
+### Separate API origin
+
+If the API must live on another host:
+
+1. Build the frontend with `VITE_API_BASE_URL=https://api.example.org` (no trailing slash).
+   Signed photo URLs are then resolved against that origin.
+2. Set `CORS_ORIGINS=https://your-frontend.example.org` on the backend. Credentials are
+   not used, so `allowCredentials` stays false.
+3. Add the API origin to `connect-src` and `img-src` in the CSP of the static host.
+4. Test login, photo upload, photo display, offline sync and session refresh across origins.
+
+---
+
+## 11. Production environment checklist
+
+Local `.env` values are demo values. On a public host:
+
+* `SPRING_PROFILES_ACTIVE=prod`, `SEED_ENABLED=false`, empty `ADMIN_PHONE`, `ADMIN_PIN`,
+  `DEMO_PIN`.
+* New random `JWT_SECRET` (32+ characters) and a strong `DB_PASSWORD`.
+* `DB_URL` points to the production PostgreSQL with SSL as required by the provider.
+* `AI_SERVICE_URL` is an internal address only. Do not publish port 8090.
+* `TRUSTED_PROXIES` matches the proxy network only.
+* Create the first administrator manually (section 7). Never enable demo seeding publicly.
+* Set `VITE_API_BASE_URL` only for a separate API origin (section 10).
+* Keep `frontend/vercel.json` headers; add the API origin to the CSP only when split.
+
+---
+
+## 12. Image storage adapter (future cloud storage)
+
+All image storage calls go through `StorageService`
+(`backend/src/main/java/com/circularchain/storage/StorageService.java`):
+
+* `storeImage` validates, re-encodes and stores a new photo.
+* `read`, `exists` and `delete` are used by `MediaController`, `MediaService`
+  (erasure and retention) and `HttpLotImageInference`.
+
+The current implementation is `LocalFileStorageService` and keeps the local
+`uploads` volume. To use a cloud object store later:
+
+1. Add a second `StorageService` implementation (for example S3-compatible Cloudflare R2
+   or Supabase Storage) backed by a private bucket, using the same relative key
+   (`lots/YYYY/MM/<random>.jpg`).
+2. Select it with configuration (for example a provider property) while keeping
+   `LocalFileStorageService` as the default for local use.
+3. Copy existing files into the bucket under the same keys and verify checksums and
+   `media_record` rows before switching.
+4. Do not change `/api/media` signing or the database path format.
+
+No cloud adapter is implemented, and no uploaded file was moved or changed in this task.
+
+---
+
+## 13. Before public launch
+
+- [ ] Confirm the host plan, domain and HTTPS certificates.
+- [ ] Verify the production environment checklist (section 11).
+- [ ] Copy backups off-host, schedule them, and test a restore on the target host.
+- [ ] Add edge rate limits, registration abuse protection and upload quota review.
+- [ ] Complete AI licensing review before shipping model weights; keep the model internal.
+- [ ] Complete field-photo AI validation and native Tamil review.
+- [ ] Complete legal review of `docs/PRIVACY.md` and decide the ledger adjustment rule.
+- [ ] Re-run backend, frontend, Playwright, Python tests and a live smoke test on the
+      public host before opening registration.
+

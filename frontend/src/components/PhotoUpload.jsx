@@ -121,7 +121,7 @@ export default function PhotoUpload({ value, onChange, disabled = false }) {
       <input
         ref={fileRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png"
         hidden
         onChange={(event) => handleFile(event.target.files?.[0])}
       />

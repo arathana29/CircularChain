@@ -114,7 +114,7 @@ export default function RegisterCollector() {
                 <label htmlFor="pin">{t('auth.pin')}</label>
                 <input
                   id="pin"
-                  className="input"
+                  className="input pin-input"
                   type="password"
                   inputMode="numeric"
                   value={form.pin}

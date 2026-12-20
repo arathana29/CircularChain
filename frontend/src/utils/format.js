@@ -49,10 +49,18 @@ export const initials = (name = '') =>
     .map((part) => part[0]?.toUpperCase() || '')
     .join('') || '?';
 
+/**
+ * Signed media URLs from the API are relative (/api/media?...). When the API
+ * runs on another origin (VITE_API_BASE_URL), resolve them against that
+ * origin so photos still load. With an empty base URL (same origin, or a
+ * same-origin rewrite), the URL stays relative.
+ */
 export const photoUrl = (path) => {
   if (!path) return null;
-  if (/^https?:/.test(path)) return path;
-  return path.startsWith('/') ? path : `/${path}`;
+  if (/^(https?|blob|data):/.test(path)) return path;
+  const relative = path.startsWith('/') ? path : `/${path}`;
+  const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+  return base ? `${base}${relative}` : relative;
 };
 
 export const shortId = (id) => `#${String(id).padStart(3, '0')}`;

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
 import PublicLayout from '../layouts/PublicLayout.jsx';
 import AppLayout from '../layouts/AppLayout.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
@@ -49,10 +50,11 @@ function ScrollToTop() {
 }
 
 export default function AppRoutes() {
+  const { t } = useTranslation();
   return (
     <>
       <ScrollToTop />
-      <Suspense fallback={<div className="page-loading">Loading…</div>}>
+      <Suspense fallback={<div className="page-loading">{t('common.loading')}</div>}>
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />

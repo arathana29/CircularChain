@@ -1,6 +1,7 @@
 package com.circularchain.ai;
 
 import com.circularchain.config.CircularChainProperties;
+import com.circularchain.storage.StorageService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,8 +18,9 @@ public class AiInferenceConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "circularchain.ai", name = "enabled", havingValue = "true")
-    public LotImageInference httpLotImageInference(CircularChainProperties properties) {
-        return new HttpLotImageInference(properties);
+    public LotImageInference httpLotImageInference(CircularChainProperties properties,
+                                                   StorageService storageService) {
+        return new HttpLotImageInference(properties, storageService);
     }
 
     @Bean

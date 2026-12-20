@@ -331,7 +331,7 @@ public class AdminService {
                 PageRequest.of(0, 200)).getContent();
         List<AdminDtos.AdminPriceResponse> mapped = records.stream()
                 .map(r -> new AdminDtos.AdminPriceResponse(
-                        r.getId(), r.getMaterial().getId(), r.getMaterial().getName(),
+                        r.getId(), r.getMaterial().getId(), r.getMaterial().getCode(), r.getMaterial().getName(),
                         r.getPricePerKg(), r.getLocation(), r.getKind().name(),
                         r.getSource(), r.getSourceDate(), r.getCreatedAt()))
                 .toList();
@@ -357,7 +357,7 @@ public class AdminService {
         auditService.record("PRICE_RECORD_CREATED", "price_record", record.getId(),
                 "material=" + material.getCode() + " kind=" + record.getKind());
         return new AdminDtos.AdminPriceResponse(
-                record.getId(), material.getId(), material.getName(), record.getPricePerKg(),
+                record.getId(), material.getId(), material.getCode(), material.getName(), record.getPricePerKg(),
                 record.getLocation(), record.getKind().name(), record.getSource(),
                 record.getSourceDate(), record.getCreatedAt());
     }

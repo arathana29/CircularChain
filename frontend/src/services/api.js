@@ -99,16 +99,15 @@ api.interceptors.response.use(
         return api.request(error.config);
       } catch {
         refreshPromise = null;
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(REFRESH_KEY);
-        // Queued offline lots stay in IndexedDB: never delete them here.
+        // Clears the token, refresh token and cached profile. Queued offline
+        // lots stay in IndexedDB: never delete them here.
+        clearSession();
         window.dispatchEvent(new Event('cc:session-expired'));
       }
     }
 
     if (status === 401 && !isAuthCall) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(REFRESH_KEY);
+      clearSession();
       window.dispatchEvent(new Event('cc:session-expired'));
     }
     return Promise.reject(normalise(error));

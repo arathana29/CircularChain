@@ -16,6 +16,14 @@ const STATUS_TONE = {
   PENDING_VERIFICATION: 'amber',
 };
 
+const STATUS_LABEL = {
+  ACTIVE: 'common.active',
+  VERIFIED: 'admin.authorized',
+  INACTIVE: 'common.inactive',
+  PENDING_VERIFICATION: 'admin.notAuthorized',
+  ANONYMISED: 'admin.statusAnonymised',
+};
+
 export default function AdminUsers() {
   const { t } = useTranslation();
   const { push } = useToast();
@@ -30,7 +38,7 @@ export default function AdminUsers() {
     setBusyId(row.accountId);
     try {
       await setUserActive(row.accountId, !row.active);
-      push(t('common.save'));
+      push(t('admin.accountUpdated'));
       reload();
     } catch (err) {
       push(err.message || t('common.somethingWentWrong'), 'error');
@@ -66,11 +74,15 @@ export default function AdminUsers() {
                   <div className="small muted nums">{row.phone}</div>
                 </td>
                 <td>
-                  <Badge tone={ROLE_TONE[row.role] || 'grey'}>{row.role}</Badge>
+                  <Badge tone={ROLE_TONE[row.role] || 'grey'}>
+                    {t(`auth.${String(row.role).toLowerCase()}`, row.role)}
+                  </Badge>
                 </td>
                 <td className="small">{row.city || '—'}</td>
                 <td>
-                  <Badge tone={STATUS_TONE[row.approvalStatus] || 'grey'}>{row.approvalStatus}</Badge>
+                  <Badge tone={STATUS_TONE[row.approvalStatus] || 'grey'}>
+                    {t(STATUS_LABEL[row.approvalStatus], row.approvalStatus)}
+                  </Badge>
                 </td>
                 <td className="small nowrap">{formatDate(row.createdAt)}</td>
                 <td>

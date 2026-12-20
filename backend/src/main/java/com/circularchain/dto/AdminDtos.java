@@ -126,7 +126,8 @@ public final class AdminDtos {
     }
 
     public record UpdateMaterialRequest(
-            @Size(max = 80) String name,
+            @Size(max = 80)
+            @Pattern(regexp = ".*\\S.*", message = "Name is required") String name,
             @Size(max = 500) String description,
             @Size(max = 40) String icon,
             Boolean hazardous,
@@ -138,6 +139,7 @@ public final class AdminDtos {
     public record AdminPriceResponse(
             Long id,
             Long materialId,
+            String materialCode,
             String materialName,
             BigDecimal pricePerKg,
             String location,

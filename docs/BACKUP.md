@@ -8,7 +8,27 @@ Two things must be backed up:
 The ledger is append-only and cannot be deleted by the application. Losing it means losing
 financial history, so treat the database backup as the most important file on the server.
 
-> **Verification status (10 December 2026, updated):** the drill was run for real on a local
+> **Day 7 verification (17 December 2026):** the uploads archive was restored into an isolated
+> temporary directory and checked against a restored copy of the database in a temporary
+> `postgres:16-alpine` container with tmpfs storage, no published port and no volume. Both
+> archives passed SHA-256 checks. The archive has 43 file entries; the restored copy had the
+> same 43 entries in the same structure. The restored database (account 79, lot 66, handover
+> 40, ledger_entry 43, audit_event 1243, media_record 43, price_record 61) had 43 active media
+> references, matching the 43 archive files with 0 missing files and 0 orphan files. All 43
+> images decoded with Pillow (31 PNG + 12 JPEG, no failures). Live uploads and the live
+> database were not touched. Off-host copy remains **NOT VERIFIED** because no authorised
+> destination is configured; see section 3. See `docs/FINAL-VERIFICATION-REPORT.md`.
+>
+> **Day 6 verification (17 December 2026):** the drill was repeated. `scripts/backup.sh`
+> wrote `backups/circularchain-20261217-094258.sql.gz` (124,261 bytes) and
+> `backups/uploads-20261217-094258.tar.gz` (61,850,922 bytes), plus SHA-256 checksums. The
+> SQL dump was restored into a temporary, isolated `postgres:16-alpine` container with tmpfs
+> storage and no published port. Row counts and Flyway V11 matched the live database. The
+> temporary container was removed. During this run a `pipefail` + `grep -q` false failure in
+> `scripts/backup.sh` was found and fixed; the script now reads the full dump before checking
+> for `CREATE TABLE`. See `docs/DAY-6-REPORT.md`.
+>
+> **Earlier verification status (10 December 2026, updated):** the drill was run for real on a local
 > Docker stack. `scripts/backup.sh` wrote a gzip dump, verified that it contains `CREATE
 > TABLE`, and wrote a `.sha256` file. `scripts/restore.sh` restored that dump into the
 > scratch database `circularchain_restore_check` with `ON_ERROR_STOP=1`. The counts matched
@@ -59,15 +79,38 @@ backups automatically without a copy is how people lose data.
 
 ## 3. Copy the backups off the server
 
-A backup on the same disk is not a backup. Copy `backups/` to object storage or another
-machine after every run, for example:
+**Status: NOT VERIFIED.** No authorised off-host destination (object storage, remote server
+or backup service) is configured in this repository or environment. Do not use a personal
+account or invent cloud credentials. A local folder is not off-host.
 
-```bash
-aws s3 sync backups/ s3://your-bucket/circularchain/ --exclude '*.log'
-```
+A backup on the same disk is not a backup. Before launch, an operator must:
 
-Encrypt the copies at rest and restrict access. The database contains phone numbers,
-locations and photos of people's workplaces.
+1. Choose an authorised off-host destination and record its owner and access policy.
+2. Configure credentials outside the repository (for example in the host's secret store,
+   never in `.env` committed to Git or in documentation).
+3. Copy both `backups/circularchain-*.sql.gz` and `backups/uploads-*.tar.gz` with the
+   `.sha256` file after every backup run, for example:
+
+   ```bash
+   # Example only; replace with the approved destination and credentials.
+   aws s3 sync backups/ s3://<approved-bucket>/circularchain/ --exclude '*.log'
+   ```
+
+4. Verify the copy at the destination, not just the upload exit code:
+
+   ```bash
+   # On the destination host or after downloading a test copy:
+   sha256sum -c circularchain-<stamp>.sql.gz.sha256
+   gzip -t circularchain-<stamp>.sql.gz
+   tar -tzf uploads-<stamp>.tar.gz >/dev/null
+   ```
+
+5. Record a restore test from the off-host copy into an isolated scratch environment before
+   relying on it. Encrypt copies at rest and restrict access. The database contains phone
+   numbers, locations and photos of people's workplaces.
+
+Do not mark off-host backup as verified until steps 1-5 have been done with an authorised
+destination.
 
 ---
 
@@ -123,6 +166,29 @@ is a guess.
 
 If the newest backup is corrupt, use the one before it, then reconcile the gap from the audit
 log and handover records. Do not invent missing ledger rows.
+
+---
+
+## 5a. Full media restore drill (isolated)
+
+Never extract the uploads archive over the live uploads directory. A safe drill is:
+
+```bash
+# 1. Check the archive and extract into a temporary directory outside the project
+mkdir -p /tmp/circularchain-media-restore
+tar -xzf backups/uploads-<stamp>.tar.gz -C /tmp/circularchain-media-restore
+
+# 2. Compare archive entries with the extracted files
+# 3. Restore the SQL dump into a temporary database or temporary container only
+# 4. Compare media_record.storage_path, lot.photo_path and lot_item.photo_path
+#    with the extracted files: 0 missing and 0 orphan files expected
+# 5. Decode representative or all images with an image library
+# 6. Delete only the temporary directory and temporary container
+```
+
+The Day 7 drill did this with 43 files and 43 database references: 0 missing, 0 orphan, all
+images decoded. The repository contains the backup archives under `backups/`; the uploads
+volume (`uploads`) must be backed up together with the database (`dbdata`).
 
 ---
 

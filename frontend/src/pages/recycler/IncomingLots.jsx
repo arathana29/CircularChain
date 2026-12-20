@@ -531,7 +531,7 @@ export default function IncomingLots() {
               value={payForm.reference}
               maxLength={120}
               onChange={(event) => setPayForm({ ...payForm, reference: event.target.value })}
-              placeholder="UPI / bank reference"
+              placeholder={t('recycler.paymentReferencePlaceholder')}
             />
           </Field>
           <div className="form-alert warn">{t('handover.paymentDisclaimer')}</div>

@@ -130,7 +130,7 @@ export default function RecyclerDashboard() {
               <br />
               {t('recycler.pricesSub')}
             </p>
-            <Link className="btn btn-secondary btn-sm" to="/recycler/prices">
+            <Link className="btn btn-secondary btn-sm" to="/recycler/prices" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
               {t('recycler.pricesTitle')} <ArrowRight size={15} />
             </Link>
           </Card>

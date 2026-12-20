@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Spinner } from '../components/ui.jsx';
+import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
 import { listMaterials } from '../services/materials.js';
 import MaterialIcon from '../components/MaterialIcon.jsx';
 import LocationPicker from '../components/LocationPicker.jsx';
@@ -79,6 +80,9 @@ export default function RegisterRecycler() {
     <div className="auth" style={{ gridTemplateColumns: '1fr' }}>
       <main className="auth-main" style={{ paddingTop: 28 }}>
         <div className="auth-card" style={{ width: 'min(680px, 100%)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+            <LanguageSwitcher compact />
+          </div>
           <Link to="/login" className="row small" style={{ gap: 6, marginBottom: 18 }}>
             <ArrowLeft size={15} /> {t('common.back')}
           </Link>
@@ -145,7 +149,7 @@ export default function RegisterRecycler() {
                 <label htmlFor="rpin">{t('auth.pin')}</label>
                 <input
                   id="rpin"
-                  className="input"
+                  className="input pin-input"
                   type="password"
                   inputMode="numeric"
                   value={form.pin}

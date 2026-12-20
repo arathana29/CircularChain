@@ -6,6 +6,7 @@ import com.circularchain.entity.LotItem;
 import com.circularchain.entity.MediaRecord;
 import com.circularchain.exception.ApiException;
 import com.circularchain.repository.MediaRecordRepository;
+import com.circularchain.storage.StorageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -37,11 +38,14 @@ public class MediaService {
 
     private final MediaRecordRepository mediaRecordRepository;
     private final CircularChainProperties properties;
+    private final StorageService storageService;
 
     public MediaService(MediaRecordRepository mediaRecordRepository,
-                        CircularChainProperties properties) {
+                        CircularChainProperties properties,
+                        StorageService storageService) {
         this.mediaRecordRepository = mediaRecordRepository;
         this.properties = properties;
+        this.storageService = storageService;
     }
 
     /**
@@ -100,10 +104,9 @@ public class MediaService {
             return 0;
         }
         List<MediaRecord> records = mediaRecordRepository.findByOwnerAccountId(accountId);
-        Path root = storageRoot();
         int removed = 0;
         for (MediaRecord record : records) {
-            deleteFile(root, record.getStoragePath());
+            storageService.delete(record.getStoragePath());
             record.setDeletedAt(Instant.now());
             record.setLotId(null);
             mediaRecordRepository.save(record);
@@ -112,25 +115,15 @@ public class MediaService {
         return removed;
     }
 
-    /** Deletes one stored file, confined to the storage root. */
+    /** Deletes one stored file through the storage abstraction. */
     public void deleteFile(String storagePath) {
-        deleteFile(storageRoot(), storagePath);
-    }
-
-    public void deleteFile(Path root, String storagePath) {
         if (storagePath == null || storagePath.isBlank()) {
             return;
         }
-        try {
-            Path target = root.resolve(storagePath).normalize();
-            if (target.startsWith(root)) {
-                Files.deleteIfExists(target);
-            }
-        } catch (Exception ex) {
-            log.warn("Could not delete stored file {}", storagePath, ex);
-        }
+        storageService.delete(storagePath);
     }
 
+    /** Local storage root, kept for tests and diagnostics. */
     public Path storageRoot() {
         return Path.of(properties.getStorage().getDirectory()).toAbsolutePath().normalize();
     }

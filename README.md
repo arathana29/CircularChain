@@ -1,239 +1,303 @@
-
-# CircularChain — Intelligent Informal Recycling Network
-
-A collector-first recycling platform that helps informal scrap collectors in India find
-authorised recyclers, judge whether a price offer is fair, hand material over with a
-verifiable record, and keep a permanent earnings ledger.
-
-Built for Smart India Hackathon problem statement **SIH26229** as a final-year project.
-
-> **Honest status:** the backend, database, frontend and offline layer are implemented. A
-> verification instance was booted against a scratch database and probed over HTTP (health,
-> login, role access, media signature rejection). The backend compiles and its tests compile;
-> the full test suite was **not** run against the shared test database, and Docker Compose,
-> the TLS gateway and the backup scripts were **not executed here** (no Docker daemon on this
-> machine). See [docs/FINAL-REPORT.md](docs/FINAL-REPORT.md) for the exact
-> implemented / verified / pending breakdown.
-
----
-
-## What the app does
-
-| Role | Main abilities |
-| --- | --- |
-| **Collector** (kabadiwala) | Register with phone + PIN, create material lots with a photo, check rule-based price ranges, compare recyclers by estimated **net** earnings, select a recycler, follow the lot journey, see earnings and ledger, read battery safety guidance aloud, create lots **offline** and sync later |
-| **Recycler** | See incoming lots assigned by collectors, accept / reject / make an offer, submit the actual received weight and final price (the collector must then confirm), record a payment, manage accepted materials and buying prices, see reliability and completed transactions |
-| **Admin** | Platform statistics, approve/reject recycler registrations and authorisation numbers, manage materials, add market prices marked **SOURCED** or **SIMULATED**, activate/deactivate accounts, review lots, handovers, ledger and flagged transactions |
-
-Three languages of UI text: English and Tamil (fully keyed through `react-i18next`).
-
----
-
-## Technology
-
-**Backend** — Java 21, Spring Boot 3.3.5, Maven, Spring Web, Spring Data JPA, Spring Security,
-JJWT 0.12.6, BCrypt, PostgreSQL, Flyway, Bean Validation, Lombok, JUnit 5, Mockito,
-Spring Boot Test, Testcontainers.
-
-**Frontend** — React 18, Vite 5, React Router 6, Axios, lucide-react, react-i18next,
-Recharts, vite-plugin-pwa, Dexie (IndexedDB).
-
-**Ops** — Docker, Docker Compose, nginx, GitHub Actions.
-
-**Deliberately not used:** Redis (duplicates are prevented by a unique `client_uuid` and the
-database itself) and any machine-learning price model (the price range is a documented
-percentile rule).
-
----
-
-## Repository layout
-
-```
-CircularChain/
-├── backend/                     Spring Boot application
-│   ├── src/main/java/com/circularchain/
-│   │   ├── matching/            plain-Java ranking (Geo, Money, MatchConfig, Lot, Recycler,
-│   │   │                        MatchResult, RecyclerMatcher, DemoData, Demo, RecyclerMatcherCheck)
-│   │   ├── entity/              JPA entities and enums
-│   │   ├── repository/          Spring Data repositories
-│   │   ├── service/             business logic (prices, lots, matching, handover, ledger, admin)
-│   │   ├── controller/          REST controllers
-│   │   ├── security/            JWT filter, config, current-user helper
-│   │   ├── dto/                 request/response records
-│   │   ├── config/              properties, seeder, CORS
-│   │   ├── exception/           ApiException + global handler
-│   │   └── storage/             local file storage behind an interface
-│   ├── src/main/resources/db/migration/   V1–V8: schema, reference data, auth, handover,
-│   │                                      indexes/geography, media/AI, audit/consent
-│   └── src/test/java/…          unit, API, database and concurrency tests
-├── frontend/                    React + Vite application
-│   └── src/{pages,components,layouts,services,hooks,context,routes,i18n,utils,styles}
-├── docker-compose.yml           PostgreSQL + backend + frontend
-├── .github/workflows/ci.yml     Backend tests + frontend build
-├── .env.example                 Every supported environment variable
-└── docs/                        Architecture, API, setup, demo script, final report
-```
-
----
-
-## Quick start
-
-### Option A — Docker (one command, needs Docker Desktop running)
-
-```bash
-cp .env.example .env          # then set JWT_SECRET and DB_PASSWORD
-docker compose up --build
-```
-
-* App → <http://localhost:8081>
-* API health → <http://localhost:8081/api/health>
-* PostgreSQL → `127.0.0.1:5433` (loopback only)
-
-Production (one VM, HTTPS via the gateway): see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and
-`docker-compose.prod.yml`. There is no default `JWT_SECRET`: startup fails without one.
-
-### Option B — Run locally (what was used during development)
-
-**1. Database** (PostgreSQL 16 or 17):
-
-```sql
-CREATE USER circularchain WITH PASSWORD 'circularchain';
-CREATE DATABASE circularchain OWNER circularchain;
-CREATE DATABASE circularchain_test OWNER circularchain;
-```
-
-**2. Backend** — Flyway creates every table and seeds the six materials on first start:
-
-```bash
-cd backend
-mvn spring-boot:run
-# or: mvn clean package && java -jar target/circularchain-backend-1.0.0.jar
-```
-
-Default: `jdbc:postgresql://localhost:5433/circularchain` (override with `DB_URL`,
-`DB_USER`, `DB_PASSWORD`). See `.env.example` for every variable.
-
-**3. Frontend:**
-
-```bash
-cd frontend
-npm ci
-npm run dev        # http://127.0.0.1:5173  (proxies /api and /uploads to :8080)
-```
-
-**4. Production build of the frontend:** `npm run build` → `frontend/dist`.
-
-`prod` is the default profile, so nothing is seeded by default. Demo data requires **both**
-`-Dspring.profiles.active=demo` **and** `SEED_ENABLED=true`:
-
-```bash
-cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=demo
-```
-
----
-
-## Demo accounts (demo profile)
-
-| Role | Phone | PIN |
-| --- | --- | --- |
-| Collector | `9876543210` | `123456` |
-| Recycler (primary, full data) | `9876500001` | `123456` |
-| Recycler (second) | `9876500002` | `123456` |
-| Recycler (partial data) | `9876500003` | `123456` |
-| Admin | `9000000000` | `432100` |
-
-The demo administrator must set a personal six-digit PIN on first login. Every new PIN is six
-digits. A legacy four-digit PIN is accepted once at login, then the user must choose six
-digits. Demo credentials are shown in the UI only in a development build with
-`VITE_SHOW_DEMO_LOGINS=true`; they are absent from every production bundle.
-
-All prices created by the seeder are labelled **SIMULATED** with the source text
-"CircularChain demo dataset". The interface never shows them as real market data; when no
-sourced records exist it says a reliable estimate cannot be generated.
-
----
-
-## Core business rules (short version)
-
-* **Price range** — 25th and 75th percentile of **SOURCED** prices per kg from the last 30
-  days; if fewer than 5 records exist the window widens to 90 days. Midpoint =
-  `(lower + upper) / 2`. An offer more than **7%** below the midpoint triggers a warning.
-  Trend compares the older and newer halves of the window; a change under **2%** is `FLAT`.
-* **Ranking** — hard filters (active, authorised, accepts every material, has a buying price),
-  then `score = 100 × (0.55·netFactor + 0.25·reliability + 0.20·quantityFit)`, where
-  `net = price × weight − roadDistance × ₹6/km` and `roadDistance = haversine × 1.3`.
-  A lot below a recycler's minimum is flagged **suitable for pooling**, never silently dropped.
-* **Handover** — two-sided. The recycler submits `@Transactional` with `SELECT … FOR UPDATE`, which sets `handover = PENDING_CONFIRMATION` and changes the lot status but writes **no** ledger entry. The collector then confirms, which completes the lot and writes exactly one immutable `ledger_entry`; or rejects, which sets `DISPUTED`. A final price more than **10%** away from the reference midpoint requires an explicit `acceptPriceDeviation=true`. Ten simultaneous submissions produce exactly one handover (proved by an automated test that compiles; it was not run against the shared database here).
-* **Payments** — a record, not a transfer. The recycler records mode, status and reference; the collector separately confirms receipt. CircularChain never moves money.
-* **Photos** — private. No public `/uploads` path. The API returns HMAC-signed, short-lived `/api/media` URLs. Uploads are checked by magic bytes, re-encoded to strip EXIF, and capped per account.
-
-Full explanations: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
----
-
-## Tests
-
-```bash
-cd backend
-mvn test                                   # needs circularchain_test on :5433
-USE_TESTCONTAINERS=true mvn test           # same suite against a disposable postgres:16 container
-```
-
-The suite was **not** run against the shared `circularchain_test` database in this
-environment, because that database holds existing data. `mvn -DskipTests test-compile` passes
-for every test class. Run the suite against a scratch database or the Testcontainers path
-before you rely on the counts.
-
-| Test class | What it proves |
-| --- | --- |
-| `RecyclerMatcherTest` | Haversine/road distance, eligibility filters, ranking order, pooling flag, score bounds, missing location / missing price |
-| `PriceStatsServiceTest` | Percentiles, 30→90 day fallback, unavailable state, UP/FLAT/DOWN, −7% offer warning |
-| `LotServiceTest` | Lot creation, duplicate `client_uuid` idempotency, cross-collector isolation, unverified recycler rejection, selection + journey, sync partial failure, ledger trigger |
-| `AuthFlowTest` | Six-digit registration, consent, login, refresh rotation, 401 on `/me`, PIN change revoking tokens, validation, 403 boundaries |
-| `HandoverConcurrencyTest` | 10 threads submitting one handover → 1 handover, 0 ledger rows; collector confirmation → exactly 1 ledger entry, second confirmation refused |
-
----
-
+# CircularChain — Intelligent Informal Recycling Network
+
+A collector-first recycling platform that helps informal scrap collectors in India find
+authorised recyclers, judge whether a price offer is fair, hand material over with a
+verifiable record, and keep a permanent earnings ledger.
+
+Built for Smart India Hackathon problem statement **SIH26229** as a final-year project.
+
+> **Current status:** complete website implementation pass done. Storage is now behind a
+> full `StorageService` abstraction, split-origin media URLs and static-host config are
+> prepared, and the demo guide has a 9-step sequence. Frontend 44 unit tests and build pass;
+> backend compiles and 39 non-database unit tests pass; Compose config is valid. Day 7
+> recorded results: backend 114, frontend 41, Playwright 25, Python 12 passed. Local English
+> demo: **PASS with conditions** (Day 7). Production readiness, native Tamil review, AI field
+> validation, AI commercial licensing, legal review, off-host backup and the ledger
+> adjustment rule remain open. See
+> [docs/COMPLETE-WEBSITE-VERIFICATION.md](docs/COMPLETE-WEBSITE-VERIFICATION.md) and
+> [docs/FINAL-VERIFICATION-REPORT.md](docs/FINAL-VERIFICATION-REPORT.md).
+
+---
+
+## What the app does
+
+| Role | Main abilities |
+| --- | --- |
+| **Collector** (kabadiwala) | Register with phone + PIN, create lots with a photo, get an AI material suggestion, confirm or correct the material, edit an eligible lot and see edit history, check rule-based price ranges, compare recyclers by estimated **net** earnings, select or cancel a recycler, confirm handover, confirm payment receipt, see earnings and ledger, read battery safety guidance aloud, and create lots **offline** for later sync |
+| **Recycler** | See assigned incoming lots, search, filter and sort them, make an offer, accept or reject a lot, submit the actual received weight and final price, record a payment, see own payment/transaction history, and manage accepted materials and buying prices |
+| **Admin** | See platform statistics, approve or reject recycler registrations, activate/deactivate accounts, manage materials and market prices, review transactions and disputes, add ledger adjustments, and view the audit log |
+
+The UI supports **English and Tamil** through `react-i18next`.
+
+---
+
+## Technology stack
+
+**Backend** — Java 21, Spring Boot 3.3.5, Maven, Spring Web, Spring Data JPA, Spring Security,
+JJWT, BCrypt, PostgreSQL, Flyway, Bean Validation, JUnit 5.
+
+**Frontend** — React 18, Vite 5, React Router 6, Axios, lucide-react, react-i18next,
+Recharts, vite-plugin-pwa, Dexie (IndexedDB), Playwright and Vitest for tests.
+
+**AI service** — Python 3.11, FastAPI, PyTorch CPU, MobileNetV3 Small (`etid-v1`), optional
+Docker Compose `ai` profile.
+
+**Operations** — Docker Compose, nginx, local file storage behind signed media URLs.
+
+---
+
+## Architecture and service responsibilities
+
+```
+Browser (React SPA, PWA)
+        |
+        v
+frontend (nginx, port 8081) ---- /api ----> backend (Spring Boot, port 8080)
+                                               |            |
+                                               |            +--> inference (FastAPI, port 8090, optional ai profile)
+                                               v
+                                        db (PostgreSQL 16)
+                                               |
+                                        volumes: dbdata, uploads
+```
+
+- **frontend** serves the production React build and proxies `/api` to the backend. It does not
+  expose `/uploads`.
+- **backend** owns authentication, roles, business rules, Flyway migration checks, ledger,
+  audit, matching, handover and price logic.
+- **db** stores all accounts, lots, handovers, ledger entries, prices, media records and audit
+  events in the named volume `dbdata`.
+- **inference** is optional. It receives one image at a time from the backend, has no database
+  access and no published port. It runs only with the `ai` profile.
+- **uploads** is a named volume mounted at `/app/uploads`. Photos are private and returned
+  through short-lived signed `/api/media` URLs.
+
+---
+
+## Prerequisites
+
+- Docker Desktop with Docker Compose v2.
+- A browser (Chrome is used for the Playwright suite).
+- Optional local development tools: Java 21, Maven, Node.js 20+, Python 3.11.
+- For the AI profile: the model files must exist in `ai/inference-service/models/`
+  (`model.pt`, `metadata.json`, `reference_embeddings.npz`).
+
+---
+
+## Environment configuration
+
+Copy the template and set your own values:
+
+```bash
+cp .env.example .env
+```
+
+Required values in `.env`:
+
+- `DB_PASSWORD` — database password.
+- `JWT_SECRET` — at least 32 characters. Startup refuses a missing or short value.
+
+Common local/demo settings:
+
+- `SPRING_PROFILES_ACTIVE=demo` and `SEED_ENABLED=true` — load demo data and demo accounts.
+  Use this only for local development/demos. Production defaults to `prod` with no seeding.
+- `AI_ENABLED=true`, `AI_MODEL_NAME=mobilenet_v3_small`, `AI_MODEL_VERSION=etid-v1` — enable
+  AI material suggestions.
+- `FRONTEND_PORT=8081` — host port for the app.
+
+Never commit a real `.env` file. See `.env.example` for the complete list of supported
+variables.
+
+---
+
+## Start the entire application
+
+```bash
+docker compose --profile ai up --build -d
+```
+
+Then open:
+
+- App: <http://localhost:8081>
+- Health: <http://localhost:8081/api/health>
+
+The health response should report `"status":"UP"` and `"database":"UP"`.
+
+### AI profile
+
+The `ai` profile is required for AI-powered material suggestions. It starts the
+`circularchain-inference` service. The backend must also have `AI_ENABLED=true` to call it.
+Without the AI profile or with `AI_ENABLED=false`, the app still works: lot creation and
+matching do not depend on AI, and the UI asks the collector to choose the material.
+
+Verify the inference service:
+
+```bash
+docker compose --profile ai ps
+docker exec circularchain-inference python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8090/health').read().decode())"
+```
+
+The model requires the files in `ai/inference-service/models/`. The model and threshold are
+locked for this project.
+
+---
+
+## Stop the application safely
+
+```bash
+docker compose --profile ai stop
+```
+
+To remove containers but keep the database and uploads volumes:
+
+```bash
+docker compose --profile ai down
+```
+
+**Never run `docker compose down -v`.** It deletes the `dbdata` and `uploads` volumes and all
+demo data and photos.
+
+---
+
+## Demo accounts
+
+These accounts are for local demo use only. They exist only when the demo profile and seeding
+are enabled.
+
+| Role | Phone | PIN |
+| --- | --- | --- |
+| Collector (presentation account) | `9000000001` | `112233` |
+| Collector (seeded account) | `9876543210` | `123456` |
+| Recycler (primary) | `9876500001` | `123456` |
+| Recycler (second) | `9876500002` | `123456` |
+| Recycler (partial data) | `9876500003` | `123456` |
+| Admin | `9000000000` | `432100` |
+
+Demo passwords and all PINs use the demo configuration only. Demo logins appear in the UI
+only in a development build with `VITE_SHOW_DEMO_LOGINS=true`.
+
+---
+
+## Database and Flyway
+
+- PostgreSQL 16 runs in the `db` service. The host port is bound to loopback
+  `127.0.0.1:5433`.
+- Flyway runs automatically on backend startup and applies migrations `V1`–`V11`.
+- **Never edit already-applied migrations V1–V11.** Any future schema change must be a new
+  additive migration.
+- The database volume is `dbdata`. Do not delete or reset it during normal demos.
+- Backup and restore instructions are in [docs/BACKUP.md](docs/BACKUP.md).
+
+Quick backup:
+
+```bash
+./scripts/backup.sh
+```
+
+The script writes a compressed SQL dump, a checksum file and an uploads archive into
+`backups/`. Always verify a restore into a separate scratch database or temporary container.
+Never test a restore against the live database.
+
+---
+
+## English and Tamil support
+
+- All UI text is keyed in `frontend/src/i18n/en.json` and `frontend/src/i18n/ta.json`.
+- Both files currently have the same key count and matching interpolation placeholders.
+- A language selector is available on public pages, registration, and authenticated layouts.
+- **Native Tamil review is pending.** The Tamil text is machine-assisted and has not been
+  reviewed by a native speaker. See [docs/redesign/TAMIL_REVIEW.md](docs/redesign/TAMIL_REVIEW.md)
+  and [docs/DAY-6-REPORT.md](docs/DAY-6-REPORT.md) for the human-review list.
+
+---
+
+## Offline functionality
+
+- A collector can create a lot while offline. It is stored in the browser's IndexedDB with a
+  device-generated UUID and shown in **My lots** as **Saved on phone**.
+- When the network returns, the app syncs the queue automatically or with **Retry now**.
+- A failed sync stays in the queue with an error message. Retrying the same UUID is
+  idempotent and does not create a duplicate lot.
+- **Offline-created lots need a location before matching.** If no location was captured, the
+  lot syncs but the matches screen asks the collector to add a location first.
+- Live price checks and matching require connectivity.
+
+---
+
+## Testing commands
+
+With the Docker stack running:
+
+```bash
+# Frontend unit tests (includes English/Tamil parity)
+cd frontend
+npm test
+npm run build
+
+# Playwright browser tests (needs the stack on http://localhost:8081 and Chrome)
+npx playwright test
+
+# Backend tests
+cd ../backend
+mvn test
+# or against a disposable PostgreSQL 16 container:
+USE_TESTCONTAINERS=true mvn test
+
+# Python inference tests (inside the built inference image)
+cd ..
+docker run --rm \
+  -v "$(pwd -W)/ai/inference-service/tests:/app/tests" \
+  -v "$(pwd -W)/ai/inference-service/pytest.ini:/app/pytest.ini" \
+  circularchain-inference python -m pytest -q
+
+# Docker Compose validation
+docker compose --profile ai config --quiet
+```
+
+Backend tests need a test database or Testcontainers. They must not run against the live
+`circularchain` database.
+
+---
+
+## Known limitations
+
+1. **AI suggestions are not authoritative.** The collector must confirm or correct the
+   material. The model has not been externally validated using field-collected photographs.
+   It currently supports only BATTERY, CABLE and PCB. It is not production ready.
+2. **Payments are records and receipts, not bank transfers.** CircularChain does not move
+   money or verify a bank transfer.
+3. **Native Tamil review is pending.** Machine-assisted translations need a native speaker,
+   especially for safety copy, errors and technical terms.
+4. **Offline lots require location before matching.** Distance and transport estimates need
+   coordinates.
+5. Distance is straight-line Haversine × 1.3, an estimate — not a real road route.
+6. Matching and price checks need connectivity.
+7. Media files are stored on the local filesystem behind a `FileStorage` interface. The
+   `uploads` volume needs a separate backup from the database.
+8. `docs/PRIVACY.md` is a draft and needs legal review.
+9. Ledger adjustments are allowed when a lot has a selected recycler. Restricting adjustments
+   to `COMPLETED` lots only is an open product decision.
+10. This project is not a public deployment, is not production ready, has no commercial AI
+    licensing clearance and has no bank integration.
+11. Automated tests create isolated test accounts, lots, materials and prices in the demo
+    database. Do not delete existing records to hide test data.
+
+---
+
 ## Documentation
 
-* [docs/SETUP.md](docs/SETUP.md) — environment setup, database, running, troubleshooting
-* [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — single-VM Docker Compose, HTTPS gateway, secrets
-* [docs/BACKUP.md](docs/BACKUP.md) — backup, off-host copies, restore drill
-* [docs/PRIVACY.md](docs/PRIVACY.md) — privacy notice draft and data handling
-* [docs/RETENTION.md](docs/RETENTION.md) — retention periods, erasure, what is never deleted
-* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — beginner-friendly module-by-module explanation
-* [docs/API.md](docs/API.md) — every endpoint, role and payload
-* [docs/DEMO-CHECKLIST.md](docs/DEMO-CHECKLIST.md) — 12-minute demo script and video plan
-* [docs/FINAL-REPORT.md](docs/FINAL-REPORT.md) — implemented / tested / pending, limitations
-
----
-
-## Known limitations
-
-1. The original plain-Java ranking files named in the brief were **not present in the
-   workspace**. Their specified logic was implemented from the written rules, keeping the
-   requested class names in `com.circularchain.matching`. If you have the originals, they can
-   be dropped in and the adapter re-checked.
-2. Docker was not running on the development machine, so `docker compose up` and the
-   Testcontainers path are written but unexecuted; the same suite was run against a local
-   PostgreSQL 17 instance instead of 16 (Flyway logs a "newer than tested" warning).
-3. Distance is straight-line Haversine × 1.3, an estimate — not a real road route. The UI
-   labels it "estimated".
-4. Offline mode covers lot creation and the app shell. Recycler matching and live price
-   checks need connectivity, and the UI says so.
-5. The optional AI material classifier (FastAPI + MobileNetV2) is **not built**. The
-   `LotImageInference` boundary exists but only `UnavailableLotImageInference` is registered,
-   so the API reports that classification is unavailable. A client label is stored as
-   `CLIENT_SUGGESTION` and never presented as a verified result.
-6. Tamil strings were written carefully but have not been reviewed by a native speaker.
-   `docs/PRIVACY.md` is a draft that needs legal review.
-7. Photos are stored on the local filesystem behind a `FileStorage` interface; moving to S3/R2
-   means adding one implementation.
-8. `npm audit --omit=dev` reports one high advisory against `react-router` 6.x (open redirects,
-   SSR hydration, `matchPath` ReDoS) and one moderate advisory against `i18next` < 26.3.4. The
-   only fixes are the breaking majors `react-router-dom@7` and `i18next@27`. This app is a
-   client-only SPA: it does not use SSR, does not call `redirect()`, and navigates only to
-   computed internal paths, which limits exposure. Plan both upgrades before launch.
-9. Docker Compose, the TLS gateway and the backup/restore scripts are written and
-   syntax-checked but were **not executed** in this environment (no Docker daemon).
+- [docs/COMPLETE-WEBSITE-VERIFICATION.md](docs/COMPLETE-WEBSITE-VERIFICATION.md) — complete website verification, fixes, test results and remaining work
+- [docs/DEPLOYMENT-READINESS-REPORT.md](docs/DEPLOYMENT-READINESS-REPORT.md) — Phase 1 deployment readiness inspection
+- [docs/FINAL-VERIFICATION-REPORT.md](docs/FINAL-VERIFICATION-REPORT.md) — Day 7 final verification, defects fixed and readiness
+- [docs/DAY-6-REPORT.md](docs/DAY-6-REPORT.md) — final QA, backup drill, demo rehearsal and readiness
+- [docs/DAY-5-REPORT.md](docs/DAY-5-REPORT.md) — Day 5 QA report
+- [docs/DAY-4-REPORT.md](docs/DAY-4-REPORT.md) — lot editing and full workflow validation
+- [docs/DAY-3-REPORT.md](docs/DAY-3-REPORT.md) — missing screens and regression protection
+- [docs/DAY-2-REPORT.md](docs/DAY-2-REPORT.md) — core feature completeness
+- [docs/DAY-1-REPORT.md](docs/DAY-1-REPORT.md) — reconstructed Day 1 baseline record
+- [docs/DEMO-CHECKLIST.md](docs/DEMO-CHECKLIST.md) — demo script and video plan
+- [docs/BACKUP.md](docs/BACKUP.md) — backup, restore and media procedure
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — module-by-module explanation
+- [docs/API.md](docs/API.md) — endpoint reference
+- [docs/AI-ARCHITECTURE.md](docs/AI-ARCHITECTURE.md) — AI flow, failures and limits
+- [docs/redesign/TAMIL_REVIEW.md](docs/redesign/TAMIL_REVIEW.md) — Tamil review handover list

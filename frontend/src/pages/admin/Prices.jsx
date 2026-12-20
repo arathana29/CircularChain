@@ -35,8 +35,13 @@ export default function AdminPrices() {
     event.preventDefault();
     setFormError(null);
     if (!form.materialId) return setFormError(t('price.pickMaterial'));
-    if (!Number(form.pricePerKg)) return setFormError(t('admin.priceValue'));
-    if (!form.source.trim()) return setFormError(t('admin.priceSource'));
+    const pricePerKg = Number(form.pricePerKg);
+    if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) return setFormError(t('admin.priceValueError'));
+    if (!form.location.trim()) return setFormError(t('admin.priceLocationError'));
+    if (!form.source.trim()) return setFormError(t('admin.priceSourceError'));
+    if (!form.sourceDate || form.sourceDate > new Date().toISOString().slice(0, 10)) {
+      return setFormError(t('admin.priceDateError'));
+    }
     setBusy(true);
     try {
       await createPrice({
@@ -80,7 +85,7 @@ export default function AdminPrices() {
           <div className="card-title" style={{ marginBottom: 12 }}>
             {t('admin.addPrice')}
           </div>
-          <form className="form" onSubmit={submit}>
+          <form className="form" onSubmit={submit} noValidate>
             {formError ? <div className="form-alert error">{formError}</div> : null}
 
             <Field label={t('price.material')}>
@@ -182,7 +187,9 @@ export default function AdminPrices() {
             <tbody>
               {records.map((record) => (
                 <tr key={record.id}>
-                  <td className="strong small">{record.materialName}</td>
+                  <td className="strong small">
+                    {t(`materials.${record.materialCode}`, record.materialName)}
+                  </td>
                   <td className="nums small">{formatMoney(record.pricePerKg)}</td>
                   <td className="small">{record.location}</td>
                   <td>

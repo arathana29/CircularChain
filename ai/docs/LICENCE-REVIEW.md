@@ -3,6 +3,19 @@
 Date: 11 December 2026. Status: **open. No commercial clearance. No weight
 distribution approved.**
 
+**Day 7 verification (17 December 2026):** the locked model files were checked in the
+workspace. `metadata.json` reports `modelVersion: etid-v1`, architecture
+`mobilenet_v3_small`, 3 labels (BATTERY, CABLE, PCB) and 224x224 input. SHA-256 values match
+the records above: `model.pt`
+`f58a0cac509b3718b80dd3b221c54788a2a58d4813e21a03a8f0c543ec17f464`, `metadata.json`
+`31d12645d8e33588dc1266b2007c0f729f586d7722984abb7b9cfadc12b12183`, and
+`reference_embeddings.npz`
+`966df14bb783adc696a78274189526b4cf02978ab42b2304c55936f4a864431d`. The running inference
+service reported `modelLoaded=true`, `modelName=mobilenet_v3_small`, `modelVersion=etid-v1`.
+No field photographs exist in the project or in the field manifest (template only), so field
+validation remains NOT VERIFIED. No commercial-use or distribution permission has been
+established; the verdict in section 8 remains current.
+
 This is a technical record, not legal advice. Do not distribute the trained
 weights or call the model commercially ready until a qualified reviewer signs
 off.

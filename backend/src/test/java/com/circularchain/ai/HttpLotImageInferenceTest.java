@@ -2,7 +2,9 @@ package com.circularchain.ai;
 
 import com.circularchain.config.CircularChainProperties;
 import com.circularchain.entity.LotItem;
+import com.circularchain.storage.StorageService;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.multipart.MultipartFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,7 +15,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HttpLotImageInferenceTest {
 
     private final CircularChainProperties properties = new CircularChainProperties();
-    private final HttpLotImageInference inference = new HttpLotImageInference(properties);
+    private final StorageService noFiles = new StorageService() {
+        @Override
+        public StoredFile storeImage(MultipartFile file, String folder, Long ownerAccountId) {
+            throw new UnsupportedOperationException("Not used in this unit test");
+        }
+
+        @Override
+        public byte[] read(String path) {
+            return null;
+        }
+
+        @Override
+        public boolean exists(String path) {
+            return false;
+        }
+
+        @Override
+        public void delete(String path) {
+            // no files in this unit test
+        }
+    };
+    private final HttpLotImageInference inference = new HttpLotImageInference(properties, noFiles);
 
     @Test
     void acceptsAValidPrediction() {

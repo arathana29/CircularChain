@@ -4,6 +4,8 @@ import com.circularchain.config.CircularChainProperties;
 import com.circularchain.entity.MediaRecord;
 import com.circularchain.exception.ApiException;
 import com.circularchain.repository.MediaRecordRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +53,7 @@ import java.util.UUID;
 @Service
 public class LocalFileStorageService implements StorageService {
 
+    private static final Logger log = LoggerFactory.getLogger(LocalFileStorageService.class);
     private static final Set<String> DECLARED_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
 
     private final CircularChainProperties properties;
@@ -168,6 +171,54 @@ public class LocalFileStorageService implements StorageService {
 
         return new StoredFile(path, encoded.length, detected.contentType(),
                 decoded.getWidth(), decoded.getHeight(), record.getContentHash());
+    }
+
+    @Override
+    public byte[] read(String path) {
+        Path target = resolve(path);
+        if (target == null || !Files.isRegularFile(target)) {
+            return null;
+        }
+        try {
+            return Files.readAllBytes(target);
+        } catch (IOException ex) {
+            log.warn("Could not read stored file {}", path, ex);
+            return null;
+        }
+    }
+
+    @Override
+    public boolean exists(String path) {
+        Path target = resolve(path);
+        return target != null && Files.isRegularFile(target);
+    }
+
+    @Override
+    public void delete(String path) {
+        Path target = resolve(path);
+        if (target == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException ex) {
+            log.warn("Could not delete stored file {}", path, ex);
+        }
+    }
+
+    /** Resolves a relative key inside the storage root, or null when unsafe. */
+    private Path resolve(String path) {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        Path root = Path.of(properties.getStorage().getDirectory()).toAbsolutePath().normalize();
+        Path target;
+        try {
+            target = root.resolve(path).normalize();
+        } catch (RuntimeException ex) {
+            return null;
+        }
+        return target.startsWith(root) && !target.equals(root) ? target : null;
     }
 
     // ------------------------------------------------------------------

@@ -84,7 +84,10 @@ An erasure request does not delete financial rows. It:
 
 1. replaces the name with a pseudonym;
 2. replaces the phone with a non-routable placeholder so the number can be reused;
-3. clears village, address, latitude and longitude;
+3. clears collector village/city/district/state and latitude/longitude, recycler contact
+   person/address/city/district/state, and lot address/city/district/state/latitude/longitude/
+   notes; recycler latitude/longitude remain because the database columns are non-null and
+   the account is deactivated;
 4. deletes the account's photos: the files are removed from disk, the `media_record` row gets
    a `deleted_at` tombstone, and the lot and item photo paths are cleared;
 5. increments `tokenVersion` and revokes refresh tokens;

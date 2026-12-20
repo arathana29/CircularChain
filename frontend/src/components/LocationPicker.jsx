@@ -102,7 +102,7 @@ export default function LocationPicker({ value, onChange, showAddress = true }) 
       {denied && !hasCoords ? (
         <div className="input-grid">
           <div className="field">
-            <label htmlFor="loc-lat">Latitude</label>
+            <label htmlFor="loc-lat">{t('newLot.latitude')}</label>
             <input
               id="loc-lat"
               className="input"
@@ -117,7 +117,7 @@ export default function LocationPicker({ value, onChange, showAddress = true }) 
             />
           </div>
           <div className="field">
-            <label htmlFor="loc-lng">Longitude</label>
+            <label htmlFor="loc-lng">{t('newLot.longitude')}</label>
             <input
               id="loc-lng"
               className="input"

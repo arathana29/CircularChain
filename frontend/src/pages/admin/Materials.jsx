@@ -61,6 +61,10 @@ export default function AdminMaterials() {
   const save = async (event) => {
     event.preventDefault();
     setFormError(null);
+    if (!form.code.trim() || !form.name.trim()) {
+      setFormError(t('admin.materialRequiredError'));
+      return;
+    }
     setBusy(true);
     try {
       if (editing) {
@@ -178,7 +182,7 @@ export default function AdminMaterials() {
       <p className="table-scroll-hint">{t('common.tableScroll')}</p>
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('common.edit') : t('admin.addMaterial')} wide>
-        <form className="form" onSubmit={save}>
+        <form className="form" onSubmit={save} noValidate>
           {formError ? <div className="form-alert error">{formError}</div> : null}
           <div className="input-grid">
             <Field label={t('admin.materialCode')} hint={t('admin.codeHint')}>

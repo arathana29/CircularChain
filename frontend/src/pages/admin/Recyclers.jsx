@@ -88,7 +88,7 @@ export default function AdminRecyclers() {
                   <td className="nums small">{formatNumber(recycler.reliability * 100, 0)}%</td>
                   <td>
                     <Badge tone={recycler.active ? 'green' : 'grey'}>
-                      {recycler.active ? t('common.activate') : t('common.deactivate')}
+                      {recycler.active ? t('common.active') : t('common.inactive')}
                     </Badge>
                   </td>
                   <td>
